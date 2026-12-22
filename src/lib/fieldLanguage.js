@@ -1,5 +1,6 @@
 export const fieldDict={
 en:{
+ fieldVisitFinished:"Your field visit is finished",fieldVisitMissing:"The visit is finished, but field completion requirements are still missing:",fieldVisitContinueHint:"Continue to the technical report and complete the work order. Start a follow-up only if more field work is necessary.",fieldContinueReport:"Continue to technical report",fieldFollowUp:"An additional field visit is needed",fieldFollowUpHint:"Use this only for an actual return visit, not to complete or approve an existing visit.",fieldFollowUpConfirm:"Start a separate follow-up field visit?",fieldStartFollowUp:"Start follow-up visit",fieldOpenVisitRemaining:"Other open visits must be finished.",fieldLaborRemaining:"A finished visit with recorded labor is required.",fieldEvidenceRemaining:"Verified photo or attachment is required.",fieldOwnerUnavailable:"Owner name unavailable",
  fieldOperations:'Field operations',fieldMaterials:'Actual materials consumed',fieldVisits:'Technician visits',fieldLabor:'Labor records',fieldEvidence:'Photos & attachments',
  startVisit:'Start visit',finishVisit:'Finish visit',cancelVisit:'Cancel visit',recordLabor:'Record labor',
  enableField:'Enable field completion controls',fieldControls:'Field quality controls',requireEvidence:'Require evidence for completion',
@@ -17,6 +18,7 @@ en:{
  materialsNotice:'Materials consumed are recorded in Advanced Stock. This page links to the existing stock workflow rather than duplicating balances.',
 }
 ,ar:{
+ fieldVisitFinished:"تم إنهاء زيارتك الميدانية",fieldVisitMissing:"الزيارة منتهية، لكن متطلبات الإكمال الميداني التالية باقية:",fieldVisitContinueHint:"انتقل إلى التقرير الفني لإكمال أمر العمل. لا تبدأ زيارة متابعة إلا إذا كان هناك عمل ميداني إضافي.",fieldContinueReport:"متابعة التقرير الفني وإكمال أمر العمل",fieldFollowUp:"توجد حاجة إلى زيارة ميدانية إضافية",fieldFollowUpHint:"استخدم هذا الخيار للعودة فعليًا إلى الموقع، وليس لإكمال أو اعتماد زيارة منتهية.",fieldFollowUpConfirm:"هل تريد بدء زيارة متابعة مستقلة؟",fieldStartFollowUp:"بدء زيارة متابعة",fieldOpenVisitRemaining:"يجب إنهاء الزيارات الأخرى المفتوحة.",fieldLaborRemaining:"يلزم وجود زيارة منتهية مع ساعات عمل مسجلة.",fieldEvidenceRemaining:"يلزم وجود صورة أو مرفق موثق.",fieldOwnerUnavailable:"اسم المالك غير متاح",
  fieldOperations:'العمليات الميدانية',fieldMaterials:'المواد المستهلكة فعليًا',fieldVisits:'زيارات الفنيين',fieldLabor:'سجلات ساعات العمل',fieldEvidence:'الصور والمرفقات',
  startVisit:'بدء الزيارة',finishVisit:'إنهاء الزيارة',cancelVisit:'إلغاء الزيارة',recordLabor:'تسجيل وقت العمل',
  enableField:'تفعيل ضوابط الإكمال الميداني',fieldControls:'ضوابط الجودة الميدانية',requireEvidence:'اشتراط المرفقات للإكمال',

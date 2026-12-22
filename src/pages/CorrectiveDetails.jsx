@@ -41,6 +41,10 @@ export default function CorrectiveDetails(){
    if(command==='note')setForm(f=>({...f,text:''}))
   }catch(e){setError(e)}finally{setBusy(false)}
  }
+ const continueReport=visit=>{
+  setForm(f=>({...f,diagnosis:f.diagnosis||visit.diagnosis||'',work_performed:f.work_performed||visit.work_performed||'',tests_performed:f.tests_performed||visit.tests_performed||''}))
+  document.getElementById('technical-record-'+id)?.scrollIntoView({behavior:'smooth',block:'start'})
+ }
  const button=(command,enabled,payload={},primary=false)=>enabled?<button type="button" disabled={busy} className={'btn '+(primary?'primary':'secondary')} onClick={()=>run(command,payload)}>{t(command)}</button>:null
  const value=x=>lang==='ar'?x?.name_ar||x?.name_en||x?.name:x?.name_en||x?.name_ar||x?.name
  const technician=assigned.map(a=>data?.staff.find(x=>x.id===a.user_id&&x.organization_id===row?.organization_id)?.full_name).filter(Boolean).join('، ')
@@ -76,8 +80,8 @@ export default function CorrectiveDetails(){
      </div></details>}
     </div>
     {manager&&['draft','assigned'].includes(row.status)&&<div className="facility-panel"><h3>{t('setSla')}</h3><p className="muted">{t('slaNotice')}</p><div className="form-grid"><Field label={t('responseDue')}><input type="datetime-local" value={form.response_due_at} onChange={e=>set('response_due_at',e.target.value)}/></Field><Field label={t('completionDue')}><input type="datetime-local" value={form.completion_due_at} onChange={e=>set('completion_due_at',e.target.value)}/></Field></div>{button('set_sla',true,{response_due_at:form.response_due_at?new Date(form.response_due_at).toISOString():null,completion_due_at:form.completion_due_at?new Date(form.completion_due_at).toISOString():null})}</div>}
-    <StageSection completed={row.status!=='in_progress'} label={lang==='ar'?'سجل التنفيذ والتقرير الفني':'Execution history and technical report'}>    {(manager||executor)&&<FieldOperations workOrder={row} onRefresh={load} canExecute={executor}/>}
-    <div className="facility-panel"><h3>{t('technicalRecord')}</h3><div className="form-grid">{[['diagnosis','diagnosis'],['root_cause','rootCause'],['work_performed','workPerformed'],['tests_performed','testsPerformed'],['recommendations','recommendations']].map(([key,label])=><Field label={t(label)} key={key} wide><textarea value={form[key]} onChange={e=>set(key,e.target.value)} disabled={!executor||row.status!=='in_progress'}/></Field>)}</div>{button('complete',executor&&row.status==='in_progress',{diagnosis:form.diagnosis,root_cause:form.root_cause,work_performed:form.work_performed,tests_performed:form.tests_performed,recommendations:form.recommendations},true)}<p className="muted">{t('previewOnly')}</p></div>
+    <StageSection completed={row.status!=='in_progress'} label={lang==='ar'?'سجل التنفيذ والتقرير الفني':'Execution history and technical report'}>    {(manager||executor)&&<FieldOperations key={row.id} workOrder={row} onRefresh={load} canExecute={executor} staff={data.staff} clients={data.clients} onContinue={row.status==='in_progress'&&executor?continueReport:null}/>}
+    <div className="facility-panel" id={'technical-record-'+id}><h3>{t('technicalRecord')}</h3><div className="form-grid">{[['diagnosis','diagnosis'],['root_cause','rootCause'],['work_performed','workPerformed'],['tests_performed','testsPerformed'],['recommendations','recommendations']].map(([key,label])=><Field label={t(label)} key={key} wide><textarea value={form[key]} onChange={e=>set(key,e.target.value)} disabled={!executor||row.status!=='in_progress'}/></Field>)}</div>{button('complete',executor&&row.status==='in_progress',{diagnosis:form.diagnosis,root_cause:form.root_cause,work_performed:form.work_performed,tests_performed:form.tests_performed,recommendations:form.recommendations},true)}<p className="muted">{t('previewOnly')}</p></div>
 </StageSection>
     {(executor||manager)&&!['closed','cancelled'].includes(row.status)&&<div className="facility-panel"><h3>{t('internalNote')}</h3><Field label={t('note')}><textarea disabled={busy||!((executor||manager)&&['assigned','accepted','in_progress','on_hold'].includes(row.status))} value={form.text} onChange={e=>set('text',e.target.value)}/></Field>{button('note',!!form.text.trim()&&['assigned','accepted','in_progress','on_hold'].includes(row.status),{text:form.text})}</div>}
    </>}

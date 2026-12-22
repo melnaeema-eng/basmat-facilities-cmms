@@ -4,11 +4,12 @@ import {Link} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
 import {useLanguage} from '../i18n/LanguageContext'
 import {Field,Select,Notice,Status} from './FacilityFields'
+import {fieldPersonName,fieldVisitState} from '../lib/fieldPresentation'
 import {loadField,fieldAction,uploadEvidence,openEvidence,enableField,localDateTime} from '../lib/fieldOperations'
 
 const emptyVisit={diagnosis:'',work_performed:'',tests_performed:'',notes:''}
-export default function FieldOperations({workOrder,onRefresh,canExecute=false}){
- const {can,user}=useAuth(),{t,lang}=useLanguage()
+export default function FieldOperations({workOrder,onRefresh,canExecute=false,staff=[],clients=[],onContinue}){
+ const {can,user,profile}=useAuth(),{t,lang}=useLanguage()
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
  const [form,setForm]=useState(emptyVisit),[labor,setLabor]=useState({started_at:'',ended_at:'',activity:''})
  const [reason,setReason]=useState(''),[file,setFile]=useState(null),[caption,setCaption]=useState(''),[requireEvidence,setRequireEvidence]=useState(true)
@@ -64,9 +65,12 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false}){
    window.open(url,'_blank','noopener,noreferrer')
   }catch(e){setError(e)}
  }
- const localDate=value=>value?new Date(value).toLocaleString(lang):'—'
+ const localDate=value=>value?new Date(value).toLocaleString(lang,{timeZone:'Asia/Riyadh',calendar:'gregory'}):'—'
+ const people=[...(data?.people||[]),...staff.filter(p=>p.organization_id===workOrder.organization_id),...(profile?[profile]:[])]
+ const person=id=>fieldPersonName(id,people,lang)
  const allowed=executor&&['accepted','in_progress'].includes(workOrder.status)
  const canCloseVisit=Boolean(ownVisit&&(executor||manager))
+ const visitState=fieldVisitState(data,user?.id,allowed)
  return <div className="facility-panel">
   <div className="page-head"><h2>{t('fieldOperations')}</h2><button type="button" className="btn secondary" onClick={load}>{t('refresh')}</button></div>
   <Notice error={error} success={success}/>
@@ -88,7 +92,17 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false}){
   </div>}
   {data?.requirements&&<p className="muted">{t('fieldGateNotice')}</p>}
   {tab==='visits'&&<>
-   {allowed&&!ownVisit&&<button type="button" className="btn primary" disabled={busy} onClick={()=>run('start_visit')}>{t('startVisit')}</button>}
+   {visitState.mode==='start'&&<button type="button" className="btn primary" disabled={busy} onClick={()=>run('start_visit')}>{t('startVisit')}</button>}
+   {visitState.mode==='finished'&&<div className="facility-panel">
+    <strong>{t('fieldVisitFinished')}</strong> · {visitState.latest.visit_number}
+    <p>{t(visitState.missing.length?'fieldVisitMissing':'fieldVisitContinueHint')}</p>
+    {visitState.missing.length>0&&<ul>{visitState.missing.map(k=><li key={k}>{t(({visits:'fieldOpenVisitRemaining',labor:'fieldLaborRemaining',evidence:'fieldEvidenceRemaining'})[k])}</li>)}</ul>}
+    {visitState.missing.length===0&&onContinue&&<button type="button" className="btn primary" disabled={busy} onClick={()=>onContinue(visitState.latest)}>{t('fieldContinueReport')}</button>}
+    <details style={{marginTop:'12px'}}><summary>{t('fieldFollowUp')}</summary>
+     <p>{t('fieldFollowUpHint')}</p>
+     <button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(confirm(t('fieldFollowUpConfirm')))run('start_visit')}}>{t('fieldStartFollowUp')}</button>
+    </details>
+   </div>}
    {ownVisit&&<fieldset disabled={!canCloseVisit||busy} className="facility-panel" style={{minWidth:0}}>
     <h3>{t('visitNumber')}: {ownVisit.visit_number}</h3>
     <p>{t('startedAt')}: {localDate(ownVisit.started_at)}</p>
@@ -101,7 +115,7 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false}){
    </fieldset>}
    {data?.visits.map(v=><div className="facility-panel" key={v.id} style={{marginBlock:'12px'}}>
     <div className="row-actions"><strong>{v.visit_number}</strong><Status value={v.status}/></div>
-    <p>{t('technician')}: {v.technician_id}</p>
+    <p>{t('technician')}: {person(v.technician_id)}</p>
     <p>{t('startedAt')}: {localDate(v.started_at)} · {t('finishedAt')}: {localDate(v.finished_at)}</p>
     {v.diagnosis&&<p><strong>{t('diagnosis')}:</strong> {v.diagnosis}</p>}
     {v.work_performed&&<p><strong>{t('workPerformed')}:</strong> {v.work_performed}</p>}
@@ -121,7 +135,7 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false}){
    <div className="facility-panel"><strong>{t('duration')}: {(data?.labor.reduce((n,l)=>n+Number(l.minutes||0),0)||0)} {t('minutes')}</strong></div>
    {data?.labor.map(l=><div className="facility-panel" key={l.id} style={{marginBlock:'8px'}}>
     <div className="row-actions"><strong>{l.activity}</strong><span>{l.minutes} {t('minutes')}</span></div>
-    <p>{localDate(l.started_at)} — {localDate(l.ended_at)}</p><p className="muted">{l.technician_id}</p>
+    <p>{localDate(l.started_at)} — {localDate(l.ended_at)}</p><p className="muted">{person(l.technician_id)}</p>
    </div>)}
   </>}
   {tab==='evidence'&&<>
@@ -133,14 +147,14 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false}){
    </form>}
    {data?.evidence.map(e=><div className="facility-panel" key={e.id} style={{marginBlock:'8px'}}>
     <div className="row-actions"><strong>{e.file_name}</strong><Status value={e.status}/></div>
-    <p>{e.caption}</p><p className="muted">{localDate(e.created_at)} · {e.uploaded_by}</p>
+    <p>{e.caption}</p><p className="muted">{localDate(e.created_at)} · {person(e.uploaded_by)}</p>
     {e.status==='ready'&&<button type="button" className="btn secondary" onClick={()=>openFile(e.id)}>{t('openEvidence')}</button>}
    </div>)}
   </>}
   <div className="facility-panel">
    <h3>{t('fieldMaterials')}</h3><p className="muted">{t('materialsNotice')}</p>
    {data?.materials.map(m=><div className="row-actions" key={m.part_id+'-'+(m.owner_client_id||'company')} style={{padding:'8px 0'}}>
-    <strong>{m.sku}</strong><span>{m.owner_client_id?m.owner_client_id:t('companyStock')}</span>
+    <strong>{m.sku}</strong><span>{m.owner_client_id?(clients.find(c=>c.id===m.owner_client_id&&c.organization_id===workOrder.organization_id)?.name||t('fieldOwnerUnavailable')):t('companyStock')}</span>
     <span>{Number(m.consumed_quantity).toLocaleString(undefined,{maximumFractionDigits:3})} {m.unit}</span>
    </div>)}
    {!data?.materials.length&&<p>{t('noData')}</p>}

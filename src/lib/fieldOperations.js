@@ -31,7 +31,13 @@ export async function loadField(wo){
   supabase.from('bf9_requirements').select('*').eq('work_order_id',wo).maybeSingle().then(({data,error})=>{if(error)throw error;return data}),
   supabase.rpc('bf9_material_summary',{p_wo:wo}).then(({data,error})=>{if(error)throw error;return data||[]})
  ])
- return {visits,labor,evidence,events,requirements,materials}
+ const people=[]
+ const personIds=[...new Set([...visits.map(v=>v.technician_id),...labor.map(l=>l.technician_id),...evidence.map(e=>e.uploaded_by)].filter(Boolean))]
+ // Respect existing profile RLS; a hidden historical name must not block field records.
+ for(let i=0;i<personIds.length;i+=100){
+  try{const {data,error}=await supabase.from('bf_profiles').select('id,full_name').in('id',personIds.slice(i,i+100));if(!error)people.push(...(data||[]))}catch{/* Authorized staff/current profile fallback. */}
+ }
+ return {visits,labor,evidence,events,requirements,materials,people}
 }
 export async function uploadEvidence(wo,visit,file,caption=''){
  const allowed=['image/jpeg','image/png','image/webp','application/pdf']
