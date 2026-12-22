@@ -6,7 +6,7 @@ export const navigationGroups=[
  {en:'Company administration',ar:'إدارة الشركة',paths:['/project-setup','/users','/maintenance-companies']}
 ]
 export const toolFamilies=[
- {root:'/corrective',tools:['/planning','/technician-execution','/field-mobile','/workforce','/approvals','/work-orders','/documents','/document-control','/notifications','/compliance','/permits','/hse'],ar:'دورة الصيانة الكاملة: البلاغات والوقائية والتنفيذ والاعتماد والشهادة والمستخلص.',en:'The complete maintenance cycle: requests, PPM, execution, approvals, certificates and statements.'},
+ {root:'/corrective',related:['/ppm','/inventory','/advanced-stock','/procurement','/statements'],tools:['/planning','/technician-execution','/field-mobile','/workforce','/approvals','/work-orders','/documents','/document-control','/notifications','/compliance','/permits','/hse'],ar:'انتقل إلى مراحل الصيانة والقطع والاعتمادات والمستخلصات المتاحة حسب صلاحياتك.',en:'Open the maintenance, spares, approvals and statement tools available to your role.'},
  {root:'/facility-asset-cockpit',tools:['/assets','/asset-passport','/asset-lifecycle','/asset-categories','/qr-scan','/sites','/locations','/asset-library','/library-admin','/library-deployment'],ar:'الأصول ومواقعها وجوازاتها ومكتبة إجراءات الصيانة.',en:'Assets, locations, passports and the maintenance procedure library.'},
  {root:'/inventory',tools:['/advanced-stock','/procurement','/suppliers','/supplier-performance'],ar:'المخزون وطلبات قطع الغيار والمشتريات والموردون.',en:'Stock, spare-parts requests, procurement and suppliers.'},
  {root:'/reports',tools:['/kpi','/executive','/backlog','/reliability','/utilities','/contracts','/contract-renewal','/statements','/maintenance-costing'],ar:'التقارير التشغيلية وتقارير المالك والعقود والمستخلصات.',en:'Operational and owner reports, contracts and statements.'},
@@ -36,7 +36,7 @@ export function familyForPath(path){
 export const isNavigableModule=module=>primaryPaths.has(module.path)||familyPaths.has(module.path)||standaloneTools.includes(module.path)
 export function toolsForPath(path,can){
  const family=familyForPath(path)
- return family?[family.root,...family.tools].map(path=>modules.find(m=>m.path===path)).filter(m=>m&&permitted(m,can)):[]
+ return family?[...new Set([family.root,...family.tools,...(family.related||[])])].map(path=>modules.find(m=>m.path===path)).filter(m=>m&&permitted(m,can)):[]
 }
 export function secondaryNavigation(can){
  const byPath=new Map(modules.map(m=>[m.path,m])),result=[]

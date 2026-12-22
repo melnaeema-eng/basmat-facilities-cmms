@@ -146,3 +146,10 @@ body{background:var(--bafm-bg)}
   outline:2px solid #b91c1c !important;
   outline-offset:1px;
 }
+
+/* Guidance is independent of work-order completion and wraps on narrow screens. */
+.guided-workflow-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
+.guided-workflow-main{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;min-width:0;flex:1 1 260px}
+.guided-workflow-main span{white-space:nowrap;font-size:13px;color:#615020}
+.guided-workflow-main small{flex-basis:100%;overflow-wrap:anywhere}
+.guided-workflow-bar>.row-actions{flex:0 1 auto;margin-inline-start:auto;gap:8px}

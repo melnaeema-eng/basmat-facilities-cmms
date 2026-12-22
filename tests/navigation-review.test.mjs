@@ -42,3 +42,15 @@ test('Preventive maintenance appears in daily work for permitted users without a
  assert.ok(!secondaryNavigation(can).some(module=>module.path===ppm.path))
  assert.equal(familyForPath('/ppm/job/id'),null)
 })
+
+
+test('Maintenance shortcuts follow actual access without altering the canonical tool families',()=>{
+ const allowed=new Set(['corrective.view','ppm.view','inventory.view','procurement.view','costing.view']);
+ const paths=toolsForPath('/corrective',p=>allowed.has(p)).map(m=>m.path)
+ for(const path of ['/ppm','/inventory','/advanced-stock','/procurement','/statements'])assert.ok(paths.includes(path),path)
+ assert.equal(new Set(paths).size,paths.length)
+ assert.equal(toolsForPath('/corrective',p=>p==='corrective.view').some(m=>m.path==='/procurement'),false)
+ assert.equal(familyForPath('/advanced-stock').root,'/inventory')
+ assert.equal(familyForPath('/statements').root,'/reports')
+ assert.equal(familyForPath('/ppm'),null)
+})

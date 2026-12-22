@@ -341,7 +341,7 @@ export default function GuidedWorkflowBar(){
 
  if(currentFlow?.mode==='prerequisite'&&location.pathname!==currentFlow.returnPath){
   return <div className="guided-workflow-bar">
-   <div>
+   <div className="guided-workflow-main">
     <strong>{ar?'أنت في خطوة لازمة لإكمال العملية':'Required prerequisite step'}</strong>
     <small>{currentFlow.prerequisiteLabel||''}</small>
    </div>
@@ -356,7 +356,7 @@ export default function GuidedWorkflowBar(){
  return <div className="guided-workflow-bar">
   <div className="guided-workflow-main">
    <strong>{ar?config.titleAr:config.title}</strong>
-   <span>{ar?'التقدم':'Progress'}: {percent}%</span>
+   {currentFlow&&<span>{ar?'تقدم الدليل':'Guide progress'}: <bdi>{percent}%</bdi></span>}
    {firstMissing&&<small>{ar?'الخطوة التالية: ':'Next: '}{firstMissing.label}</small>}
   </div>
   <div className="row-actions">

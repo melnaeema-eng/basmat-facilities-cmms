@@ -76,6 +76,7 @@ export default function Corrective(){
    if(query&&![x.title,x.request_number,x.work_order_number,x.description].join(' ').toLowerCase().includes(query.toLowerCase()))return false
    if(scope==='all')return true
    if(tab==='request'){
+    if(scope==='submitted'||scope==='triaged')return x.status===scope
     if(scope==='critical')return x.priority==='P1'&&!closedRequest.has(x.status)
     return !closedRequest.has(x.status)
    }
@@ -148,8 +149,8 @@ export default function Corrective(){
  const summary=tab==='request'?[
   ['activeRequests',requestStats.active,'attention'],
   ['criticalItems',requestStats.critical,'critical'],
-  ['awaitingTriage',requestStats.submitted,'attention'],
-  ['triagedItems',requestStats.triaged,'all']
+  ['awaitingTriage',requestStats.submitted,'submitted'],
+  ['triagedItems',requestStats.triaged,'triaged']
  ]:[
   ['activeWorkOrders',workStats.active,'attention'],
   ['myActiveWork',workStats.mine,'mine'],
@@ -163,7 +164,7 @@ export default function Corrective(){
    <div><h1>{t('workControlCenter')}</h1><p className="muted">{t('workControlHelp')}</p></div>
    <div className="row-actions">
     <button className="btn secondary" onClick={load}>{t('refresh')}</button>
-    {newAllowed&&<button className="btn primary" onClick={()=>{setForm(blank);setError('');setCheck(null);setOpen(true)}}>{t(tab==='request'?'newRequest':'newWO')}</button>}
+    {newAllowed&&<button className="btn primary" onClick={()=>{setForm(blank);setError('');setCheck(null);setOpen(true)}}>{t(tab==='request'?'correctiveNewRequest':'correctiveNewWorkOrder')}</button>}
    </div>
   </div>
 
@@ -175,7 +176,7 @@ export default function Corrective(){
   </div>
 
   <div className="ops-summary-grid">
-   {summary.map(([label,value,target])=><button key={label} className={'ops-summary-card '+(scope===target?'selected':'')} onClick={()=>setScope(target)}>
+   {summary.map(([label,value,target])=><button key={label} className={'ops-summary-card '+(scope===target?'selected':'')} aria-pressed={scope===target} onClick={()=>{setFilter('');setQuery('');setScope(target)}}>
     <span>{t(label)}</span><strong>{value}</strong>
    </button>)}
   </div>
@@ -184,7 +185,7 @@ export default function Corrective(){
    <Field label={t('search')}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('searchWorkPlaceholder')}/></Field>
    <Field label={t('status')}><Select value={filter} onChange={setFilter} options={[{value:'',label:t('all')},...(tab==='request'?['submitted','triaged','converted','rejected','cancelled']:['draft','assigned','accepted','in_progress','on_hold','completed','approved','closed','cancelled']).map(x=>({value:x,label:t(x)}))]}/></Field>
    <Field label={t('view')}><Select value={scope} onChange={setScope} options={(tab==='request'?[
-    ['attention','openOnly'],['critical','criticalItems'],['all','allRecords']
+    ['attention','openOnly'],['critical','criticalItems'],['submitted','awaitingTriage'],['triaged','triagedItems'],['all','allRecords']
    ]:[
     ['attention','openOnly'],['mine','myActiveWork'],['critical','criticalItems'],['breached','slaBreached'],['qa','awaitingQa'],['all','allRecords']
    ]).map(([value,label])=>({value,label:t(label)}))}/></Field>
@@ -192,7 +193,7 @@ export default function Corrective(){
 
   {!data?<p>{t('loading')}</p>:<DataTable rows={rows} columns={cols} emptyText={t('noData')}/>}
 
-  <Dialog open={open} title={t(tab==='request'?'newRequest':'newWO')} onClose={()=>!busy&&setOpen(false)}>
+  <Dialog open={open} title={t(tab==='request'?'correctiveNewRequest':'correctiveNewWorkOrder')} onClose={()=>!busy&&setOpen(false)}>
    <form onSubmit={submit} className="facility-form">
     <Notice error={error||creationMessage}/>
     {scopeKey&&!creationStatus&&<p role="status">{lang==='ar'?'جارٍ التحقق من صلاحية الإنشاء…':'Checking work order creation access…'}</p>}
