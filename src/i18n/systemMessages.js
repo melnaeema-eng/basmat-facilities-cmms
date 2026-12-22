@@ -1,5 +1,13 @@
 // Presentation only: never change the original database error, its code, or access checks.
 const rules = [
+ [/active approved missing part request required/i,'الطلب غير معتمد أو أمر العمل لم يعد مفتوحًا. راجع حالة الطلب.','The request is not approved or the work order is no longer active. Check its status.'],
+ [/independent maintenance approval required/i,'يجب أن يراجع الطلب مشرف مخوّل غير مقدّم الطلب.','An authorized supervisor other than the requester must review the request.'],
+ [/select an active catalog part/i,'اختر صنفًا نشطًا من قائمة مستودع الشركة.','Select an active catalog item from the company warehouse.'],
+ [/catalog names, manufacturer and part number are required/i,'أكمل أسماء الصنف والمصنّع ورقم القطعة قبل إضافتها.','Complete the item names, manufacturer and part number before registering it.'],
+ [/invalid request details/i,'بيانات الطلب غير مكتملة أو غير صالحة. راجع الاسم والكمية والسبب وحالة الطلب.','Request details are incomplete or invalid. Check the name, quantity, reason and request status.'],
+ [/rejection reason required/i,'أدخل سبب الرفض (خمسة أحرف على الأقل).','Enter a rejection reason (at least five characters).'],
+ [/idempotency key conflict/i,'تغيرت بيانات الطلب أثناء المحاولة. حدّث القائمة ثم أعد المحاولة.','The request changed during the attempt. Refresh the list and retry.'],
+
  [/^assignee lacks execution permission$/i,'الفني المحدد لا يمتلك صلاحية تنفيذ الصيانة الوقائية. اختر فنيًا مخوّلًا.','The selected technician lacks preventive maintenance execution permission. Choose an authorized technician.'],
  [/technician lacks (ppm|preventive maintenance) execution permission|ppm project execution permission required/i,'لا توجد صلاحية لتنفيذ الصيانة الوقائية في هذا النطاق. اختر فنيًا مخوّلًا.','Preventive maintenance execution permission is required in this scope. Choose an authorized technician.'],
  [/technician lacks corrective execution permission/i,'الفني المحدد لا يمتلك صلاحية تنفيذ الصيانة التصحيحية. اختر فنيًا مخوّلًا.','The selected technician lacks corrective maintenance execution permission. Choose an authorized technician.'],

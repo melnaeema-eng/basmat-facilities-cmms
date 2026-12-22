@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react'
 import {supabase} from '../lib/supabaseClient'
 import {useAuth} from '../context/AuthContext'
 import {useLanguage} from '../i18n/LanguageContext'
-import {save,active,display} from '../lib/facility'
+import {save,active,display,levels,tables} from '../lib/facility'
 import {loadMasterAssetLibrary} from '../lib/masterAssetLibrary'
 import {Field,Choice,Select,Notice,FormActions} from './FacilityFields'
 import {focusNextField} from '../lib/smartLanguage'
@@ -15,11 +15,14 @@ const optional=['building_id','floor_id','zone_id','room_id','parent_asset_id',.
 export default function AssetEditor({record,data,initial={},librarySelection=null,onSaved,onCancel}){
  const {can}=useAuth(),{t,lang}=useLanguage()
  const [form,setForm]=useState({...blank,...initial,...record,asset_tag:record?.asset_tag||''}),[busy,setBusy]=useState(false),[costReady,setCostReady]=useState(!record),[error,setError]=useState('')
+ const [localLocations,setLocalLocations]=useState({}),[locationDraft,setLocationDraft]=useState(null),[locationBusy,setLocationBusy]=useState(false)
+ const L=(ar,en)=>lang==='ar'?ar:en
  const [library,setLibrary]=useState(null),[masterTypeId,setMasterTypeId]=useState(librarySelection?.type?.id||''),[manufacturerId,setManufacturerId]=useState(librarySelection?.manufacturer?.id||''),[modelFamily,setModelFamily]=useState(librarySelection?.option?.model_family||'')
  useEffect(()=>{
   let activeRequest=true
   setForm({...blank,...initial,...record,asset_tag:record?.asset_tag||''})
   setCostReady(!record?.id)
+  setLocalLocations({});setLocationDraft(null)
   if(record?.id) supabase.rpc('bf3_asset_cost',{p_id:record.id}).then(({data,error})=>{
    if(activeRequest&&data&&!error){setForm(f=>({...f,...data}));setCostReady(true)}
    if(activeRequest&&error){setError(error);setCostReady(false)}
@@ -35,10 +38,48 @@ export default function AssetEditor({record,data,initial={},librarySelection=nul
  const orgs=active(data.organizations)
  const clients=active(data.clients).filter(x=>x.organization_id===form.organization_id)
  const sites=active(data.sites).filter(x=>x.organization_id===form.organization_id&&x.client_id===form.client_id)
- const buildings=active(data.buildings).filter(x=>x.site_id===form.site_id)
- const floors=active(data.floors).filter(x=>x.building_id===form.building_id)
- const zones=active(data.zones).filter(x=>x.floor_id===form.floor_id)
- const rooms=active(data.rooms).filter(x=>x.zone_id===form.zone_id)
+ const locationRows=key=>active([...new Map([...(data[key]||[]),...(localLocations[key]||[])].map(row=>[row.id,row])).values()]).filter(row=>row.organization_id===form.organization_id&&row.site_id===form.site_id)
+ const buildings=locationRows('buildings')
+ const floors=locationRows('floors').filter(x=>x.building_id===form.building_id)
+ const zones=locationRows('zones').filter(x=>x.floor_id===form.floor_id)
+ const rooms=locationRows('rooms').filter(x=>x.zone_id===form.zone_id)
+ const locationOptions={buildings,floors,zones,rooms}
+ const locationFields={buildings:'building_id',floors:'floor_id',zones:'zone_id',rooms:'room_id'}
+ const resetBelow=key=>levels.slice(levels.findIndex(l=>l.key===key)+1).map(l=>locationFields[l.key])
+ const chooseLocation=(key,id)=>{setForm(f=>({...f,[locationFields[key]]:id,...Object.fromEntries(resetBelow(key).map(k=>[k,'']))}));setLocationDraft(null)}
+ const canAddLocation=can('locations.manage',form.organization_id)&&!!form.site_id
+ async function refreshLocations(){
+  if(!form.site_id||locationBusy)return
+  setLocationBusy(true);setError('')
+  try{
+   const rows=await Promise.all(levels.map(async l=>{
+    const {data:items,error}=await supabase.from(tables[l.key]).select('*').eq('organization_id',form.organization_id).eq('site_id',form.site_id)
+    if(error)throw error;return [l.key,items||[]]
+   }))
+   setLocalLocations(Object.fromEntries(rows))
+  }catch(e){setError(e)}finally{setLocationBusy(false)}
+ }
+ async function addLocation(){
+  if(!locationDraft||locationBusy||!canAddLocation)return
+  const config=levels.find(l=>l.key===locationDraft.key),parent=form[config.parent]
+  const ar=locationDraft.ar.trim(),en=locationDraft.en.trim()
+  if(!parent||(!ar&&!en)){setError(L('أدخل اسم الموقع الداخلي واختر الموقع الأب.','Enter the location name and select its parent.'));return}
+  const same=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase()
+  setLocationBusy(true);setError('')
+  try{
+   const {data:existing,error:readError}=await supabase.from(tables[config.key]).select('*').eq('organization_id',form.organization_id).eq('site_id',form.site_id).eq(config.parent,parent)
+   if(readError)throw readError
+   let row=(existing||[]).find(r=>r.status==='active'&&((ar&&same(r.name_ar,ar))||(en&&same(r.name_en,en))))
+   if(!row){
+    const payload={organization_id:form.organization_id,site_id:form.site_id,[config.parent]:parent,name:en||ar,name_ar:ar||en,name_en:en||ar,status:'active'}
+    if(config.key==='floors'&&locationDraft.number!=='')payload.level_no=Number(locationDraft.number)
+    row=await save(tables[config.key],payload)
+   }
+   setLocalLocations(old=>({...old,[config.key]:[...(old[config.key]||[]).filter(x=>x.id!==row.id),row]}))
+   chooseLocation(config.key,row.id)
+  }catch(e){setError(e)}finally{setLocationBusy(false)}
+ }
+
  const categories=active(data.categories).filter(x=>x.organization_id===form.organization_id)
  const masterTypes=(library?.types||[]).filter(x=>x.status==='active')
  const libraryOptions=(library?.options||[]).filter(x=>x.status==='active'||x.status==null)
@@ -87,7 +128,7 @@ export default function AssetEditor({record,data,initial={},librarySelection=nul
   if(type)setMasterTypeId(type.id)
  },[record?.id,library])
 
- const submit=async e=>{e.preventDefault();setBusy(true);setError('')
+ const submit=async e=>{e.preventDefault();if(locationBusy||locationDraft)return;setBusy(true);setError('')
   try{
    if(!costReady)throw Error(t('loading'))
    if(!can('assets.manage',form.organization_id))throw Error(t('noPermission'))
@@ -139,11 +180,11 @@ export default function AssetEditor({record,data,initial={},librarySelection=nul
   <Notice error={error}/>
   <div className="form-section"><h3>{t('organization')}</h3></div>
   <CompanyField label={t('organization')} required>
-   <Choice rows={orgs} lang={lang} value={form.organization_id} required disabled={!!record}
+   <Choice rows={orgs} lang={lang} value={form.organization_id} required disabled={!!record||locationBusy}
     onChange={v=>{setForm(f=>({...f,organization_id:v,client_id:'',site_id:'',building_id:'',floor_id:'',zone_id:'',room_id:'',category_id:'',parent_asset_id:''}));setMasterTypeId('');setManufacturerId('');setModelFamily('')}}/>
   </CompanyField>
-  {choice('client_id','client',clients,true,!!record,['site_id','building_id','floor_id','zone_id','room_id','parent_asset_id'])}
-  {choice('site_id','site',sites,true,!!record,['building_id','floor_id','zone_id','room_id','parent_asset_id'])}
+  {choice('client_id','client',clients,true,!!record||locationBusy,['site_id','building_id','floor_id','zone_id','room_id','parent_asset_id'])}
+  {choice('site_id','site',sites,true,!!record||locationBusy,['building_id','floor_id','zone_id','room_id','parent_asset_id'])}
   {masterTypes.length>0?<>
    <Field label={lang==='ar'?'الأصل من المكتبة':'Asset from library'} required={!record}>
     <select required={!record} value={masterTypeId} onChange={e=>chooseMasterType(e.target.value)}>
@@ -172,10 +213,21 @@ export default function AssetEditor({record,data,initial={},librarySelection=nul
   {input('name_ar','nameAr','text',true)}{input('name_en','nameEn','text',true)}
   <Field label={t('description')} wide><textarea value={form.description||''} onChange={e=>set('description',e.target.value)}/></Field>
   <div className="form-section"><h3>{t('locations')}</h3></div>
-  {choice('building_id','buildings',buildings,false,false,['floor_id','zone_id','room_id'])}
-  {choice('floor_id','floors',floors,false,!form.building_id,['zone_id','room_id'])}
-  {choice('zone_id','zones',zones,false,!form.floor_id,['room_id'])}
-  {choice('room_id','rooms',rooms,false,!form.zone_id)}
+  {levels.map(config=><div key={config.key} className="asset-location-field">
+   <Field label={t(config.key)}><Choice rows={locationOptions[config.key]} lang={lang} value={form[locationFields[config.key]]} disabled={locationBusy||!form[config.parent]} onChange={id=>chooseLocation(config.key,id)}/></Field>
+   {canAddLocation&&<button type="button" className="btn xs secondary" disabled={locationBusy||!form[config.parent]} onClick={()=>setLocationDraft({key:config.key,ar:'',en:'',number:''})}>{L('إضافة','Add')} {t(config.key)}</button>}
+  </div>)}
+  {locationDraft&&<div className="facility-panel span-2">
+   <h4>{L('إضافة موقع داخلي','Add internal location')} · {t(locationDraft.key)}</h4>
+   <div className="form-grid">
+    <Field label={t('nameAr')}><input maxLength={200} value={locationDraft.ar} onChange={e=>setLocationDraft(d=>({...d,ar:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}/></Field>
+    <Field label={t('nameEn')}><input maxLength={200} value={locationDraft.en} onChange={e=>setLocationDraft(d=>({...d,en:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}/></Field>
+    {locationDraft.key==='floors'&&<Field label={L('رقم الطابق','Floor number')}><input type="number" step="1" value={locationDraft.number} onChange={e=>setLocationDraft(d=>({...d,number:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}/></Field>}
+   </div>
+   <p className="muted">{L('يكفي اسم واحد. يحفظ الموقع ويختاره تلقائيًا دون إغلاق تعديل الأصل.','One name is sufficient. The location is saved and selected without closing the asset editor.')}</p>
+   <div className="row-actions"><button type="button" className="btn primary" disabled={locationBusy||(!locationDraft.ar.trim()&&!locationDraft.en.trim())} onClick={addLocation}>{L('حفظ واختيار','Save and select')}</button><button type="button" className="btn secondary" disabled={locationBusy} onClick={()=>setLocationDraft(null)}>{t('cancel')}</button></div>
+  </div>}
+  <div className="row-actions span-2"><button type="button" className="btn secondary" disabled={locationBusy||!form.site_id} onClick={refreshLocations}>{L('تحديث المواقع','Refresh locations')}</button>{!canAddLocation&&form.site_id&&<span className="muted">{L('إضافة موقع تحتاج صلاحية إدارة المواقع الداخلية. بعد إضافته يمكنك تحديث القائمة دون مغادرة هذا النموذج.','Adding a location requires location management access. Refresh the list here after it is added.')}</span>}</div>
   {choice('parent_asset_id','parentAsset',parents)}
   <div className="form-section"><h3>{t('assetDetails')}</h3></div>
   {textFields.slice(1,5).map(k=>input(k,k))}
@@ -188,7 +240,7 @@ export default function AssetEditor({record,data,initial={},librarySelection=nul
   {input('warranty_provider','warrantyProvider')}
   {numbers.map(k=>input(k,{purchase_cost:'purchaseCost',replacement_cost:'replacementCost',expected_life_years:'expectedLife'}[k],'number'))}
   <Field label={t('notes')} wide><textarea rows="3" value={form.notes||''} onChange={e=>set('notes',e.target.value)}/></Field>
-  <FormActions busy={busy||!costReady} onCancel={onCancel}/>
+  <FormActions busy={busy||!costReady||locationBusy} disabled={!!locationDraft} onCancel={onCancel}/>
  </form>
 }
 

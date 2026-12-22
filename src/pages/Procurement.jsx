@@ -1,3 +1,4 @@
+import ProcurementMissingSpareParts from '../components/ProcurementMissingSpareParts'
 import ProcurementCatalogPart from '../components/ProcurementCatalogPart'
 import CompanyField from '../components/CompanyField'
 import {useEffect,useMemo,useState} from 'react'
@@ -38,6 +39,7 @@ export default function Procurement({defaultTab='requisitions'}){
   {can('procurement.manage',org||null)&&<div className="row-actions">
    <ProcurementCatalogPart organizations={data?.organizations.filter(x=>can('procurement.manage',x.id))||[]} selectedCompany={org} onSave={load}/>
   </div>}
+  {can('procurement.manage',org||null)&&<ProcurementMissingSpareParts parts={data?.parts||[]} company={org} onSaved={load}/>}
   <div className="row-actions">{[['requisitions','requisitions'],['orders','purchaseOrders'],['suppliers','suppliers'],['receipts','goodsReceipts'],['stock','traceableStock']].map(([key,label])=><button key={key} className={'btn '+(tab===key?'primary':'secondary')} onClick={()=>{setTab(key);setQuery('')}}>{t(label)} ({data?.[key]?.length||0})</button>)}</div>
   <div className="facility-panel filter-grid"><CompanyField label={t('organization')}><Select value={org} onChange={setOrg} options={opts(data?.organizations,name)}/></CompanyField><Field label={t('search')}><input value={query} onChange={e=>setQuery(e.target.value)}/></Field></div>
   {!data?<p>{t('loading')}</p>:<DataTable rows={rows} columns={columns[tab]} emptyText={t('noData')}/>}

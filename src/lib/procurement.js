@@ -19,7 +19,7 @@ export async function loadProcurement(){
  ['suppliers','bf7_suppliers'],['requisitions','bf7_requisitions'],['requisitionLines','bf7_requisition_lines'],
  ['orders','bf7_purchase_orders'],['orderLines','bf7_po_lines'],['receipts','bf7_receipts'],
  ['stock','bf7_stock_lots'],['movements','bf7_stock_moves'],
- ['parts','bf_inv_parts','id,organization_id,sku,name_ar,name_en,unit,status'],
+ ['parts','bf_inv_parts','id,organization_id,sku,name_ar,name_en,manufacturer,manufacturer_part_number,unit,status'],
  ['warehouses','bf_inv_warehouses','id,organization_id,name_ar,name_en,status'],
  ['bins','bf_inv_bins','id,organization_id,warehouse_id,code'],
  ['organizations','bf_organizations','id,name,status'],
