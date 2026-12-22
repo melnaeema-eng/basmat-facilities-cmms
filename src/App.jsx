@@ -7,6 +7,7 @@ import PermissionRoute from './components/PermissionRoute'
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary'
 import AppShell from './components/AppShell'
 import Login from './pages/Login'
+import LocationManagement from './pages/LocationManagement.jsx'
 import {modules} from './config/modules'
 import './basmat-print-signature.css'
 const pages = {
@@ -45,7 +46,7 @@ const pages = {
  InventoryDetails:lazy(()=>import('./pages/InventoryDetails.jsx')),
  KpiDashboard:lazy(()=>import('./pages/KpiDashboard.jsx')),
  LibraryDeployment:lazy(()=>import('./pages/LibraryDeployment.jsx')),
- LocationManagement:lazy(()=>import('./pages/LocationManagement.jsx')),
+ LocationManagement,
  MaintenanceCosting:lazy(()=>import('./pages/MaintenanceCosting.jsx')),
  MasterAssetLibrary:lazy(()=>import('./pages/MasterAssetLibrary.jsx')),
  MobileField:lazy(()=>import('./pages/MobileField.jsx')),

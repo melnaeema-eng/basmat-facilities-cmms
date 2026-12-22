@@ -3,7 +3,9 @@ import {useEffect,useMemo,useState} from 'react'
 import {Link,useOutletContext,useSearchParams} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
 import {useLanguage} from '../i18n/LanguageContext'
-import {loadAll,save,active,display,levels,tables} from '../lib/facility'
+import {save,active,display,levels,tables} from '../lib/facility'
+import {supabase} from '../lib/supabaseClient'
+import {readLocationData,locationRows} from '../lib/locationData.js'
 import {Field,Choice,Select,Dialog,Notice,Status,FormActions} from '../components/FacilityFields'
 import DataTable from '../components/DataTable'
 const blank={name_ar:'',name_en:'',code:'',description:'',status:'active',level_no:''}
@@ -14,15 +16,16 @@ export default function LocationManagement(){
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState('')
  const [org,setOrg]=useState(workspace||''),[client,setClient]=useState(''),[site,setSite]=useState('')
  const [level,setLevel]=useState('buildings'),[search,setSearch]=useState(''),[form,setForm]=useState(blank),[editing,setEditing]=useState(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false)
- const reload=async()=>{if(!permitted)return;try{setError('');const result=await loadAll(workspace);setData(result);return result}catch(e){setError(e)}}
- useEffect(()=>{let current=true;setData(null);setOrg(workspace||'');setClient('');setSite('');setOpen(false)
-  if(permitted)loadAll(workspace).then(result=>{if(!current)return;setData(result);setError('');const candidates=result.sites.filter(s=>s.organization_id===workspace&&s.status==='active');const chosen=candidates.find(s=>s.id===targetSite)||(candidates.length===1?candidates[0]:null);if(chosen){setSite(chosen.id);setClient(chosen.client_id||'')}}).catch(e=>{if(current)setError(e)})
+ const [loadFailed,setLoadFailed]=useState(false)
+ const reload=async()=>{if(!permitted)return;try{setError('');setLoadFailed(false);const result=await readLocationData(supabase,workspace);setData(result);return result}catch(e){setLoadFailed(true);setError(e)}}
+ useEffect(()=>{let current=true;setData(null);setOrg(workspace||'');setClient('');setSite('');setOpen(false);setLoadFailed(false)
+  if(permitted)readLocationData(supabase,workspace).then(result=>{if(!current)return;setData(result);setError('');const candidates=result.sites.filter(s=>s.organization_id===workspace&&s.status==='active');const chosen=candidates.find(s=>s.id===targetSite)||(candidates.length===1?candidates[0]:null);if(chosen){setSite(chosen.id);setClient(chosen.client_id||'')}}).catch(e=>{if(current){setLoadFailed(true);setError(e)}})
   return()=>{current=false}
  },[workspace,targetSite,permitted])
- const config=levels.find(l=>l.key===level)
+ const config=levels.find(l=>l.key===level)||levels[0]
  const sites=active(data?.sites).filter(s=>s.organization_id===workspace&&(!org||s.organization_id===org)&&(!client||s.client_id===client))
- const parents=level==='buildings'?data?.sites.filter(s=>s.id===site)||[]:(data?.[config.previous]||[]).filter(r=>r.site_id===site)
- const rows=useMemo(()=>data?.[level]?.filter(r=>r.organization_id===workspace&&(!org||r.organization_id===org)&&(!client||data.sites.find(s=>s.id===r.site_id)?.client_id===client)&&(!site||r.site_id===site)&&(!search||[r.name,r.name_ar,r.name_en,r.code].join(' ').toLowerCase().includes(search.toLowerCase())))||[],[data,level,org,client,site,search,workspace])
+ const parents=level==='buildings'?locationRows(data,'sites').filter(s=>s.id===site):locationRows(data,config.previous).filter(r=>r.site_id===site)
+ const rows=useMemo(()=>data?.[level]?.filter(r=>r.organization_id===workspace&&(!org||r.organization_id===org)&&(!client||locationRows(data,'sites').find(s=>s.id===r.site_id)?.client_id===client)&&(!site||r.site_id===site)&&(!search||[r.name,r.name_ar,r.name_en,r.code].join(' ').toLowerCase().includes(search.toLowerCase())))||[],[data,level,org,client,site,search,workspace])
  const start=(row=null)=>{
   if(row){setOrg(row.organization_id);setSite(row.site_id);setClient(data.sites.find(s=>s.id===row.site_id)?.client_id||'')}
   setEditing(row);setForm(row?{...blank,...row,level_no:row.level_no??''}:{...blank,code:'',[config.parent]:level==='buildings'?site:''})
@@ -41,7 +44,7 @@ export default function LocationManagement(){
   }catch(e){setError(e)}finally{setBusy(false)}
  }
  const change=async(row,status)=>{if(row.organization_id!==workspace||!can('locations.manage',workspace))return;if(!confirm(t(status==='archived'?'confirmArchive':'confirmRestore')))return;try{await save(tables[level],{status},row.id);await reload();setSuccess(t('saved'))}catch(e){setError(e)}}
- const cols=[{key:'code',label:t('code')},{key:'name',label:t('name'),render:r=>display(r,lang)},{key:'parent',label:t('parent'),render:r=>display(data[config.previous].find(x=>x.id===r[config.parent]),lang)},{key:'status',label:t('status'),render:r=><Status value={r.status}/>},{key:'actions',label:t('actions'),render:r=>can('locations.manage',r.organization_id)&&<div className="row-actions"><button className="btn xs secondary" onClick={()=>start(r)}>{t('edit')}</button><button className="btn xs danger-soft" onClick={()=>change(r,r.status==='archived'?'active':'archived')}>{t(r.status==='archived'?'restore':'archive')}</button></div>}]
+ const cols=[{key:'code',label:t('code')},{key:'name',label:t('name'),render:r=>display(r,lang)},{key:'parent',label:t('parent'),render:r=>display(locationRows(data,config.previous).find(x=>x.id===r[config.parent]),lang)},{key:'status',label:t('status'),render:r=><Status value={r.status}/>},{key:'actions',label:t('actions'),render:r=>can('locations.manage',r.organization_id)&&<div className="row-actions"><button className="btn xs secondary" onClick={()=>start(r)}>{t('edit')}</button><button className="btn xs danger-soft" onClick={()=>change(r,r.status==='archived'?'active':'archived')}>{t(r.status==='archived'?'restore':'archive')}</button></div>}]
  if(!permitted)return <section className="facility-panel" role="alert"><h1>{lang==='ar'?'المواقع الداخلية':'Internal locations'}</h1><p>{lang==='ar'?'اختر شركة لديك صلاحية عرض مواقعها.':'Select a company where you have site viewing access.'}</p></section>
  return <section className="facility-module">
   <div className="page-head"><h1>{t('locations')}</h1><div className="row-actions"><Link className="btn secondary" to="/sites">{lang==='ar'?'المواقع الرئيسية':'Main sites'}</Link><button className="btn secondary" onClick={reload}>{t('refresh')}</button>{can('locations.manage',workspace)&&<button className="btn primary" disabled={!site} onClick={()=>start()}>{t('add')}</button>}</div></div>
@@ -54,7 +57,7 @@ export default function LocationManagement(){
   </div>
   <div className="facility-tabs">{levels.map(l=><button key={l.key} className={level===l.key?'selected':''} onClick={()=>{setLevel(l.key);setSearch('')}}>{t(l.key)}</button>)}</div>
   <div className="facility-toolbar"><input placeholder={t('search')} value={search} onChange={e=>setSearch(e.target.value)}/><span>{rows.length}</span></div>
-  {data?<DataTable columns={cols} rows={rows} emptyText={t('noData')}/>:<p>{t('loading')}</p>}
+  {loadFailed?<p role="alert">{lang==='ar'?'تعذر تحميل بيانات المواقع. اضغط تحديث للمحاولة مرة أخرى.':'Location data could not be loaded. Select Refresh to try again.'}</p>:data?<DataTable columns={cols} rows={rows} emptyText={t('noData')}/>:<p>{t('loading')}</p>}
   <Dialog open={open} title={editing?t('edit'):t('add')} onClose={()=>setOpen(false)}>
    <form className="form-grid" onSubmit={submit}>
     <Field label={t('parent')} required><Choice rows={parents} value={form[config.parent]} lang={lang} required onChange={v=>setForm({...form,[config.parent]:v})}/></Field>
