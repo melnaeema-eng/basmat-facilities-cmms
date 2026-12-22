@@ -9,6 +9,7 @@ const aliases={
  'ppm.manage':['facilities.ppm.manage'],
  'ppm.execute':['facilities.ppm.execute'],
  'ppm.approve':['facilities.ppm.review'],
+ 'locations.view':['locations.manage'],
  'assets.view':['facilities.assets.view'],
  'assets.manage':['facilities.assets.manage'],
  'clients.view':['projects.view'],

@@ -1,11 +1,14 @@
-import {MessageText} from '../i18n/LanguageContext'
+import {MessageText,useLanguage} from '../i18n/LanguageContext'
 import CompanyField from '../components/CompanyField'
 import {useEffect,useState} from 'react'
+import {Link} from 'react-router-dom'
 import {supabase} from '../lib/supabaseClient'
 import {useAuth} from '../context/AuthContext'
 
 export default function RolesPermissions(){
- const {access}=useAuth()
+ const {access,refreshProfile,profile}=useAuth()
+ const {lang}=useLanguage(),L=(ar,en)=>lang==='ar'?ar:en
+ const [search,setSearch]=useState(''),[locationOnly,setLocationOnly]=useState(false)
  const [org,setOrg]=useState('')
  const [data,setData]=useState(null)
  const [adminAccess,setAdminAccess]=useState({can_manage:false,roles:[]})
@@ -66,6 +69,7 @@ export default function RolesPermissions(){
   setBusy(false)
   if(e){setError(e);return}
   await load()
+  if(userId===profile?.id)await refreshProfile()
  }
 
  async function setProject(userId,projectId,enabled){
@@ -87,6 +91,7 @@ export default function RolesPermissions(){
   setBusy(false)
   if(e){setError(e);return}
   await load()
+  await refreshProfile()
  }
 
  async function createRole(e){e.preventDefault();if(!adminAccess.can_manage)return;setBusy(true);setError('')
@@ -96,15 +101,16 @@ export default function RolesPermissions(){
  const canAssign=role=>access?.super_admin||adminAccess.roles.some(r=>r.id===role.id)
  const canEditPermission=(role,permission)=>!!access?.super_admin||(adminAccess.can_manage&&role.organization_id===org&&!role.is_system&&canAssign(role)&&permission.organization_allowed&&!['users.manage','roles.manage','access.manage','security.manage','organizations.manage','organization.manage','enterprise-access.manage','*'].includes(permission.permission_key)&&!permission.permission_key.startsWith('platform.'))
 
+ const permissions=(data?.permissions||[]).filter(p=>(!locationOnly||/^(sites|locations)\./.test(p.permission_key))&&[p.permission_key,p.description_ar,p.description_en].some(v=>String(v||'').toLowerCase().includes(search.trim().toLowerCase())))
  return <section className="facility-panel">
   <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
-   <h1 style={{marginInlineEnd:'auto'}}>الأدوار والصلاحيات | Roles & Permissions</h1>
+   <h1 style={{marginInlineEnd:'auto'}}>{L('الأدوار والصلاحيات','Roles & permissions')}</h1>
    <CompanyField><select value={org} onChange={e=>setOrg(e.target.value)}>
     {orgs.map(o=><option key={o.organization_id||o.id} value={o.organization_id||o.id}>
      {o.name_ar||o.name||o.name_en||o.code}
     </option>)}
    </select></CompanyField>
-   <button onClick={load} disabled={busy}>تحديث</button>
+   <button onClick={load} disabled={busy}>{L('تحديث','Refresh')}</button>
   </div>
 
   {error&&<MessageText value={error}/>}
@@ -152,11 +158,13 @@ export default function RolesPermissions(){
     </table>
    </div>
 
-   <h2 style={{marginTop:28}}>مصفوفة صلاحيات الأدوار</h2>
+   <h2 style={{marginTop:28}}>{L('مصفوفة صلاحيات الأدوار','Role permission matrix')}</h2>
+   <div className="row-actions"><button type="button" className={'btn '+(locationOnly?'secondary':'primary')} onClick={()=>{setLocationOnly(false);setSearch('')}}>{L('كل الصلاحيات','All permissions')}</button><button type="button" className={'btn '+(locationOnly?'primary':'secondary')} onClick={()=>{setLocationOnly(true);setSearch('')}}>{L('المواقع والمباني والطوابق والغرف','Sites, buildings, floors and rooms')}</button><input aria-label={L('بحث الصلاحيات','Search permissions')} placeholder={L('بحث الصلاحيات','Search permissions')} value={search} onChange={e=>setSearch(e.target.value)}/><Link className="btn secondary" to="/users">{L('إسناد الأدوار حسب المشروع والموقع','Assign roles by project and site')}</Link></div>
+   {locationOnly&&<p className="muted">{L('عرض وإدارة المواقع الرئيسية مستقلان عن عرض وإدارة المباني والطوابق والمناطق والغرف. لتحديد موقع عمل المستخدم استخدم إسناد المشروع والموقع.','Site viewing and management are separate from internal location viewing and management. Use project and site assignments to define the user’s work scope.')}</p>}
    <p>
     {access?.super_admin
-      ?'Super Admin: يمكنك تعديل القالب العام للدور.'
-      :'يمكنك تعديل صلاحيات الأدوار المخصصة لشركتك. قوالب الأدوار العامة وصلاحيات الإدارة محمية.'}
+      ?L('مدير المنصة: يمكنك تعديل القالب العام للدور.','Platform administrator: you can edit the system role template.')
+      :L('يمكنك تعديل صلاحيات الأدوار المخصصة لشركتك. أنشئ دورًا مخصصًا عند الحاجة؛ قوالب الأدوار العامة محمية.','You can edit company-owned roles. Create a custom role when needed; system role templates are protected.')}
    </p>
 
    <div style={{overflowX:'auto',maxHeight:'60vh'}}>
@@ -165,9 +173,10 @@ export default function RolesPermissions(){
       <th>الصلاحية</th>
       {data.roles.map(r=><th key={r.id}>{r.role_name_ar}</th>)}
      </tr></thead>
-     <tbody>{data.permissions.map(p=><tr key={p.permission_key}>
+     <tbody>{permissions.map(p=><tr key={p.permission_key}>
       <td>
-       <strong>{p.description_ar||p.permission_key}</strong><br/>
+       <strong>{L(p.description_ar,p.description_en)||p.permission_key}</strong><br/>
+       {!p.organization_allowed&&!access?.super_admin&&<small className="muted">{L('غير متاحة للشركة','Not available to this company')}</small>}<br/>
        <small>{p.permission_key}</small>
       </td>
       {data.roles.map(r=>{
@@ -175,6 +184,7 @@ export default function RolesPermissions(){
        return <td key={r.id} style={{textAlign:'center'}}>
         <input type="checkbox"
          checked={!!rp?.is_allowed}
+         title={!canEditPermission(r,p)?L('هذا الدور أو الصلاحية محمي؛ استخدم دورًا مخصصًا مخولًا.','This role or permission is protected; use an authorized custom role.'):undefined}
          disabled={busy||!canEditPermission(r,p)}
          onChange={e=>setPermission(r.id,p.permission_key,e.target.checked)}/>
        </td>

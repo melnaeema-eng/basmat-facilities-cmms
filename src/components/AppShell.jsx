@@ -97,10 +97,13 @@ function WelcomeAccess({access, profile, organizationId, ar}) {
   role.role_code === 'org_admin' ? (ar ? 'أدمن الشركة' : 'Company admin') :
    (ar ? role.role_name_ar || role.role_name_en : role.role_name_en || role.role_name_ar) || role.role_code
  ).filter(Boolean))]
- const projects = [...new Set(scoped(access?.projects).map(project => project.name || project.project_code).filter(Boolean))]
+ const projectScope=scoped(access?.projects)
+ const projects = [...new Set(projectScope.map(project => project.name || project.project_code).filter(Boolean))]
+ const sites=[...new Set(projectScope.map(project=>project.site_name||(!project.site_id?(ar?'كل مواقع '+(project.name||project.project_code):'All sites of '+(project.name||project.project_code)):(ar?'موقع مسند':'Assigned site'))).filter(Boolean))]
  const platformAdmin = profile?.is_super_admin || access?.super_admin
  return <span style={{display:'block',width:'100%',minWidth:0,overflowWrap:'anywhere',fontSize:'.85em',fontWeight:400}}>
   <strong>{ar?'الدور':'Role'}</strong>{' · '}{platformAdmin?(ar?'مدير المنصة':'Platform admin'):roles.join('، ')||'—'}
   {' | '}<strong>{ar?'المشاريع':'Projects'}</strong>{' · '}{platformAdmin?(ar?'جميع المشاريع':'All projects'):projects.join('، ')||'—'}
+  {' | '}<strong>{ar?'المواقع المسندة':'Assigned sites'}</strong>{' · '}{platformAdmin?(ar?'حسب نطاق الشركة':'By company scope'):sites.join('، ')||'—'}
  </span>
 }
