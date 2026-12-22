@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {useLocation,useNavigate} from 'react-router-dom'
 import {useLanguage} from '../i18n/LanguageContext'
 import {loadNotifications,setNotificationRead,notificationRefreshEvent} from '../lib/notifications'
-import {notificationLabel,notificationInstruction,notificationUrl} from '../lib/notificationPresentation'
+import {notificationLabel,notificationInstruction,notificationUrl,notificationPendingDetails} from '../lib/notificationPresentation'
 import './NotificationBell.css'
 
 export default function NotificationBell(){
@@ -31,7 +31,7 @@ export default function NotificationBell(){
   {open&&<section className="notification-bell-panel" role="dialog" aria-label={ar?'الإشعارات الحديثة':'Recent notifications'}>
    <header><strong>{ar?'الإشعارات':'Notifications'}</strong><button type="button" aria-label={ar?'إغلاق':'Close'} onClick={()=>{setOpen(false);trigger.current?.focus()}}>×</button></header>
    {busy&&<p role="status">{ar?'جارٍ تحميل الإشعارات…':'Loading notifications…'}</p>}
-   {error?<div role="alert"><p>{ar?'تعذر تحميل الإشعارات.':'Unable to load notifications.'}</p><button type="button" onClick={refresh}>{ar?'إعادة المحاولة':'Retry'}</button></div>:<ul>{!busy&&!data.items?.length&&<li className="notification-bell-empty">{t('notificationNoData')}</li>}{data.items?.map(item=><li key={item.notification_key}><button type="button" className={item.is_read?'':'is-unread'} onClick={()=>openItem(item)}><strong>{notificationLabel(item,lang,t)}</strong><span>{item.title}</span>{notificationInstruction(item,lang)&&<small>{notificationInstruction(item,lang)}</small>}<time>{item.occurred_at?new Date(item.occurred_at).toLocaleString(lang):''}</time>{!item.is_read&&<small>{t('notificationUnread')}</small>}</button></li>)}</ul>}
+   {error?<div role="alert"><p>{ar?'تعذر تحميل الإشعارات.':'Unable to load notifications.'}</p><button type="button" onClick={refresh}>{ar?'إعادة المحاولة':'Retry'}</button></div>:<ul>{!busy&&!data.items?.length&&<li className="notification-bell-empty">{t('notificationNoData')}</li>}{data.items?.map(item=><li key={item.notification_key}><button type="button" className={item.is_read?'':'is-unread'} onClick={()=>openItem(item)}><strong>{notificationLabel(item,lang,t)}</strong><span>{item.title}</span>{notificationInstruction(item,lang)&&<small>{notificationInstruction(item,lang)}</small>}{notificationPendingDetails(item,lang).map((detail,index)=><small key={index}>{detail}</small>)}<time>{item.occurred_at?new Date(item.occurred_at).toLocaleString(lang):''}</time>{!item.is_read&&<small>{t('notificationUnread')}</small>}</button></li>)}</ul>}
    <footer><button type="button" onClick={()=>{setOpen(false);navigate('/notifications')}}>{ar?'عرض كل الإشعارات':'View all notifications'}</button></footer>
   </section>}
  </div>

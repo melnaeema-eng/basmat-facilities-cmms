@@ -8,7 +8,7 @@ en:{
  notificationApprovalDecided:'Approval decided',notificationSlaBreached:'SLA breached',
  notificationWorkAssigned:'Work order assigned',notificationWorkHold:'Work order on hold',
  notificationWorkDue:'Work order due',notificationPpmDue:'PPM due',notificationPpmOverdue:'PPM overdue',
- notificationLive:'Live action inbox based on current authorized records.',
+ notificationLive:'Pending actions return to unread 24 hours after reading until completed. Reading does not complete an action.',
  notificationUpdated:'Updated',notificationRefresh:'Refresh',notificationPage:'Page'
 },
 ar:{
@@ -20,6 +20,6 @@ ar:{
  notificationApprovalDecided:'تم اتخاذ قرار الاعتماد',notificationSlaBreached:'تجاوز SLA',
  notificationWorkAssigned:'تم إسناد أمر عمل',notificationWorkHold:'أمر عمل متوقف',
  notificationWorkDue:'أمر عمل مستحق',notificationPpmDue:'صيانة وقائية مستحقة',
- notificationPpmOverdue:'صيانة وقائية متأخرة',notificationLive:'صندوق إجراءات حي مبني على السجلات الحالية المصرح بها.',
+ notificationPpmOverdue:'صيانة وقائية متأخرة',notificationLive:'تعود الإجراءات المعلقة إلى غير المقروء بعد 24 ساعة من القراءة حتى إنجازها. قراءة الإشعار لا تعني إنجاز الإجراء.',
  notificationUpdated:'آخر تحديث',notificationRefresh:'تحديث',notificationPage:'الصفحة'
 }}

@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadNotifications,setNotificationRead,markAllNotificationsRead,notificationRefreshEvent} from '../lib/notifications'
-import {notificationLabel,notificationInstruction,notificationUrl,notificationBody} from '../lib/notificationPresentation'
+import {notificationLabel,notificationInstruction,notificationUrl,notificationBody,notificationPendingDetails} from '../lib/notificationPresentation'
 
 const severities={critical:'notificationCritical',high:'notificationHigh',normal:'notificationNormal'}
 export default function Notifications(){
@@ -34,7 +34,7 @@ export default function Notifications(){
  }
  return <section className="facility-module">
   <div className="page-head">
-   <div><h1>{t('notificationCenter')}</h1><p className="muted">{t('notificationLive')}</p></div>
+   <div><h1>{t('notificationCenter')}</h1><p className="muted">{t('notificationLive')}</p>{data.pending!=null&&<p><b>{lang==='ar'?'الإجراءات المعلقة':'Pending actions'} ({data.pending})</b></p>}</div>
    <div className="row-actions">
     <button className="btn secondary" disabled={busy} onClick={()=>load(unreadOnly,page)}>{t('notificationRefresh')}</button>
     <button className="btn primary" disabled={busy||!data.unread} onClick={markAll}>{t('notificationMarkAll')}</button>
@@ -48,7 +48,7 @@ export default function Notifications(){
    </div>
   </div>
   {!data.items?.length&&!busy?<div className="facility-panel"><p>{t('notificationNoData')}</p></div>:
-   data.items?.map(item=><article className="facility-panel" key={item.notification_key} style={{opacity:item.is_read?.78:1}}>
+   data.items?.map(item=><article className="facility-panel" key={item.notification_key} style={{opacity:item.is_read&&!item.pending_action?.78:1,borderInlineStart:item.pending_action?'4px solid #b58b29':undefined}}>
     <div className="page-head">
      <div>
       <strong>{notificationLabel(item,lang,t)} — {item.title}</strong>
@@ -56,6 +56,7 @@ export default function Notifications(){
      </div>
      <span><strong>{t(severities[item.severity]||'notificationNormal')}</strong>{item.is_read?' ✓':''}</span>
     </div>
+    {notificationPendingDetails(item,lang).map((detail,index)=><p key={index} className={index===0?'':'muted'}>{index===0?<strong>{detail}</strong>:detail}</p>)}
     {notificationInstruction(item,lang)&&<p>{notificationInstruction(item,lang)}</p>}
     {notificationBody(item,lang)&&<p>{notificationBody(item,lang)}</p>}
     <div className="row-actions">
