@@ -1,4 +1,4 @@
-import {useSearchParams} from 'react-router-dom'
+import {Link,useSearchParams} from 'react-router-dom'
 import CompanyField from '../components/CompanyField'
 ﻿import {useEffect,useMemo,useRef,useState} from 'react'
 import {useAuth} from '../context/AuthContext'
@@ -139,7 +139,7 @@ export default function MasterManagement({kind}){
  kind==='contracts'?[col('contract_number','contractNumber'),col('client','client',r=>labelFor(clients,r.client_id)),col('contract_type','contractType',r=>t(r.contract_type)),col('start_date','startDate'),col('end_date','endDate')]:
  [col('name','siteName'),col('organization','organization',r=>labelFor(orgs,r.organization_id)),col('client','client',r=>labelFor(clients,r.client_id)),col('city','city')]
  columns.push(col('status','status',r=>t(r.status)))
- columns.push(col('actions','actions',r=>canManage(r)&&<div className="row-actions"><button className="btn xs secondary" onClick={()=>start(r)}>{t('edit')}</button><button className="btn xs danger-soft" onClick={()=>archive(r)}>{t(r.status==='archived'?'restore':'delete')}</button></div>))
+ columns.push(col('actions','actions',r=><div className="row-actions">{kind==='sites'&&(can('locations.view',r.organization_id)||can('sites.view',r.organization_id))&&<Link className="btn xs secondary" to={'/locations?site='+encodeURIComponent(r.id)}>{lang==='ar'?'المباني والمواقع الداخلية':'Buildings & internal locations'}</Link>}{canManage(r)&&<><button className="btn xs secondary" onClick={()=>start(r)}>{t('edit')}</button><button className="btn xs danger-soft" onClick={()=>archive(r)}>{t(r.status==='archived'?'restore':'delete')}</button></>}</div>))
  const allowCreate=kind==='organizations'?can('organizations.manage'):orgs.some(o=>isActive(o)&&can(cfg.permission+'.manage',o.id))
  return <section className="facility-module">
   <div className="page-head"><h1>{t(kind)}</h1><div className="row-actions"><button className="btn secondary" onClick={()=>refresh()} disabled={busy||loading}>{t('refresh')}</button>{allowCreate&&<button className="btn primary" onClick={()=>start()} disabled={busy}>{t('add')}</button>}</div></div>

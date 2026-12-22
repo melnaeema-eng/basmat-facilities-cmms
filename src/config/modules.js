@@ -96,7 +96,7 @@ export const modules = [
   {
     "path": "/locations",
     "page": "LocationManagement",
-    "permission": "locations.view",
+    "permission": ["locations.view", "sites.view"],
     "en": "Buildings, floors & rooms",
     "ar": "المباني والطوابق والغرف",
     "icon": "pin",

@@ -4,7 +4,7 @@ export const readinessChecks=[
  {key:'contracts',table:'bf_contracts',permission:'contracts.view',path:'/contracts',ar:'العقود',en:'Contracts',filters:{status:'active'}},
  {key:'projects',table:'bf35_projects',permission:'projects.view',path:'/project-setup',ar:'المشاريع',en:'Projects',filters:{status:'active'}},
  {key:'sites',table:'bf_sites',permission:'sites.view',path:'/sites',ar:'المواقع',en:'Sites',filters:{status:'active'}},
- {key:'buildings',table:'bf_buildings',permission:'locations.view',path:'/locations',ar:'المباني والمواقع الداخلية',en:'Buildings and internal locations',filters:{status:'active'}},
+ {key:'buildings',table:'bf_buildings',permission:['locations.view','sites.view'],path:'/locations',ar:'المباني والمواقع الداخلية',en:'Buildings and internal locations',filters:{status:'active'}},
  {key:'assets',table:'bf_assets',permission:'assets.view',path:'/assets',ar:'الأصول',en:'Assets',filters:{status:'active'}},
  {key:'warehouses',table:'bf_inv_warehouses',permission:'inventory.view',path:'/inventory?tab=warehouses',ar:'المستودعات',en:'Warehouses',filters:{status:'active'}},
  {key:'bins',table:'bf_inv_bins',permission:'inventory.view',path:'/inventory?tab=warehouses',ar:'مواقع التخزين داخل المستودع',en:'Warehouse storage bins',filters:{}},
@@ -29,7 +29,7 @@ export function summarizeReadiness(rows){
 export async function readCompanyReadiness(client,org,can){
  if(!org)return []
  return Promise.all(readinessChecks.map(async check=>{
-  if(!can(check.permission,org))return {...check,count:null}
+  if(!(Array.isArray(check.permission)?check.permission.some(key=>can(key,org)):can(check.permission,org)))return {...check,count:null}
   try{
    let q=client.from(check.table).select(check.column||'id',{count:'exact',head:true}).eq('organization_id',org)
    for(const [key,value] of Object.entries(check.filters))q=q.eq(key,value)
