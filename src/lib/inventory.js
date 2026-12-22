@@ -4,17 +4,19 @@ export async function inventoryAction(kind,id,command,payload={}){
  if(error)throw error
  return data
 }
-export async function inventoryRows(table,columns='*'){
+export async function inventoryRows(table,columns='*',organizationId=null){
  const rows=[]
  for(let start=0;start<100000;start+=500){
-  const {data,error}=await supabase.from(table).select(columns).range(start,start+499)
+  let q=supabase.from(table).select(columns)
+  if(organizationId)q=q.eq(table==='bf_organizations'?'id':'organization_id',organizationId)
+  const {data,error}=await q.range(start,start+499)
   if(error)throw error
   rows.push(...(data||[]))
   if((data||[]).length<500)return rows
  }
  throw Error('Dataset limit reached. Apply a narrower scope.')
 }
-export async function loadInventory(){
+export async function loadInventory(organizationId=null){
  const defs=[
   ['parts','bf_inv_parts'],['warehouses','bf_inv_warehouses'],['bins','bf_inv_bins'],
   ['stock','bf_inv_stock'],['requests','bf_inv_requests'],['movements','bf_inv_movements'],
@@ -23,7 +25,7 @@ export async function loadInventory(){
   ['sites','bf_sites','id,organization_id,client_id,name,code,status'],
   ['workOrders','bf_work_orders','id,organization_id,client_id,site_id,work_order_number,title,status']
  ]
- const entries=await Promise.all(defs.map(async([key,table,columns])=>[key,await inventoryRows(table,columns||'*')]))
+ const entries=await Promise.all(defs.map(async([key,table,columns])=>[key,await inventoryRows(table,columns||'*',organizationId)]))
  return Object.fromEntries(entries)
 }
 export {quantity,available,stockTotals} from './inventoryCore'

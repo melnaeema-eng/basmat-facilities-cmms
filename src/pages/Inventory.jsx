@@ -1,6 +1,6 @@
 import CompanyField from '../components/CompanyField'
 import {useEffect,useMemo,useState} from 'react'
-import {Link,useNavigate} from 'react-router-dom'
+import {Link,useNavigate,useOutletContext,useSearchParams} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
 import {useLanguage} from '../i18n/LanguageContext'
 import {inventoryAction,loadInventory,quantity,available,stockTotals} from '../lib/inventory'
@@ -13,10 +13,13 @@ const blankMove={part_id:'',bin_id:'',to_bin_id:'',quantity:'',reference:'',reas
 const blankRequest={work_order_id:'',part_id:'',quantity:''}
 export default function Inventory(){
  const {can}=useAuth(),{t,lang}=useLanguage(),navigate=useNavigate()
+ const workspaceId=useOutletContext(),[params]=useSearchParams()
+ const desiredTab=params.get('tab')
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
- const [tab,setTab]=useState('parts'),[form,setForm]=useState(blankPart),[open,setOpen]=useState(false),[mode,setMode]=useState('create'),[query,setQuery]=useState(''),[org,setOrg]=useState('')
- const load=async()=>{setError('');try{setData(await loadInventory())}catch(e){setError(e)}}
- useEffect(()=>{load()},[])
+ const [tab,setTab]=useState(['parts','warehouses','stock','requests','movements'].includes(desiredTab)?desiredTab:'parts'),[form,setForm]=useState(blankPart),[open,setOpen]=useState(false),[mode,setMode]=useState('create'),[query,setQuery]=useState(''),[org,setOrg]=useState(workspaceId||'')
+ const load=async()=>{setError('');try{setData(await loadInventory(workspaceId||null))}catch(e){setError(e)}}
+ useEffect(()=>{load()},[workspaceId])
+ useEffect(()=>{if(['parts','warehouses','stock','requests','movements'].includes(desiredTab)){setTab(desiredTab);setQuery('')}},[desiredTab])
  const name=x=>lang==='ar'?x?.name_ar||x?.name_en||x?.name:x?.name_en||x?.name_ar||x?.name
  const opts=(rows,label)=>[{value:'',label:t('select')},...(rows||[]).map(x=>({value:x.id,label:label(x)}))]
  const set=(key,value)=>setForm(f=>({...f,[key]:value,...(key==='organization_id'?{site_id:'',part_id:'',bin_id:'',warehouse_id:''}:key==='part_id'?{bin_id:'',to_bin_id:''}:key==='bin_id'?{to_bin_id:''}:{})}))
@@ -36,7 +39,7 @@ export default function Inventory(){
   try{
    const kind=open==='parts'?'part':open==='warehouses'?'warehouse':open==='bin'?'bin':open==='stock'?'stock':'request'
    const id=await inventoryAction(kind,null,mode,form)
-   setOpen(false);await load();setSuccess(t('saved'))
+   setOpen(false);await load();setSuccess(t('saved'));window.dispatchEvent(new Event('basmat-company-readiness-changed'))
    if(kind==='request')navigate('/inventory/request/'+id)
   }catch(e){setError(e)}finally{setBusy(false)}
  }
@@ -92,7 +95,7 @@ export default function Inventory(){
   <Notice error={error} success={success}/>
   {data&&<div className="stats-grid facility-stats">{[['inventoryParts',data.parts.length],['inventoryWarehouses',data.warehouses.length],['lowStock',low.length],['inventoryRequests',data.requests.filter(x=>!['consumed','cancelled','rejected'].includes(x.status)).length]].map(([k,v])=><div className="stat-card" key={k}><span>{t(k)}</span><strong>{v}</strong></div>)}</div>}
   <div className="row-actions">{[['parts','inventoryParts'],['warehouses','inventoryWarehouses'],['stock','inventoryStock'],['requests','inventoryRequests'],['movements','inventoryMovements']].map(([key,label])=><button key={key} className={'btn '+(tab===key?'primary':'secondary')} onClick={()=>{setTab(key);setQuery('')}}>{t(label)}</button>)}</div>
-  <div className="facility-panel filter-grid"><CompanyField label={t('organization')}><Select value={org} onChange={setOrg} options={opts(data?.organizations,name)}/></CompanyField><Field label={t('search')}><input value={query} onChange={e=>setQuery(e.target.value)}/></Field></div>
+  <div className="facility-panel filter-grid">{!workspaceId&&<CompanyField label={t('organization')}><Select value={org} onChange={setOrg} options={opts(data?.organizations,name)}/></CompanyField>}<Field label={t('search')}><input value={query} onChange={e=>setQuery(e.target.value)}/></Field></div>
   {!data?<p>{t('loading')}</p>:<DataTable rows={rows} columns={columns[tab]} emptyText={t('noData')}/>}
   {data&&<div className="facility-panel"><p className="muted">{t('stockNotice')}</p></div>}
   <Dialog open={!!open} title={t(open==='parts'?'newPart':open==='warehouses'?'newWarehouse':open==='bin'?'newBin':open==='stock'?'newMovement':'newRequest')} onClose={()=>!busy&&setOpen(false)}>
