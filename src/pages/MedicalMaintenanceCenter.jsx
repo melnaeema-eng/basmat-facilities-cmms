@@ -38,7 +38,7 @@ export default function MedicalMaintenanceCenter(){
  const [query,setQuery]=useState(''),[system,setSystem]=useState(''),[org,setOrg]=useState('')
  const [assetForm,setAssetForm]=useState(emptyAsset),[activity,setActivity]=useState(emptyActivity),[wo,setWo]=useState(emptyWO)
  const [typeForm,setTypeForm]=useState(emptyType),[brandForm,setBrandForm]=useState(emptyBrand)
- const load=async()=>{try{setError('');setData(await loadMedicalCenter())}catch(e){setError(e.message)}}
+ const load=async()=>{try{setError('');setData(await loadMedicalCenter())}catch(e){setError(e)}}
  useEffect(()=>{load()},[])
 
  const mfrMap=useMemo(()=>new Map((data?.manufacturers||[]).map(x=>[x.id,x])),[data])
@@ -82,19 +82,19 @@ export default function MedicalMaintenanceCenter(){
  },[orgAssets,data,org])
 
  async function doRegister(){
-  try{setBusy(true);setError('');setSuccess('');await registerMedicalAsset({...assetForm,organization_id:assetForm.organization_id||org});setAssetForm({...emptyAsset,organization_id:org});await load();setSuccess(lang==='ar'?'تم تسجيل الجهاز الطبي.':'Medical device registered.')}catch(e){setError(e.message)}finally{setBusy(false)}
+  try{setBusy(true);setError('');setSuccess('');await registerMedicalAsset({...assetForm,organization_id:assetForm.organization_id||org});setAssetForm({...emptyAsset,organization_id:org});await load();setSuccess(lang==='ar'?'تم تسجيل الجهاز الطبي.':'Medical device registered.')}catch(e){setError(e)}finally{setBusy(false)}
  }
  async function doActivity(){
-  try{setBusy(true);setError('');setSuccess('');await completeMedicalActivity(activity);setActivity(emptyActivity);await load();setSuccess(lang==='ar'?'تم تسجيل نشاط الصيانة/المعايرة.':'Maintenance/calibration activity recorded.')}catch(e){setError(e.message)}finally{setBusy(false)}
+  try{setBusy(true);setError('');setSuccess('');await completeMedicalActivity(activity);setActivity(emptyActivity);await load();setSuccess(lang==='ar'?'تم تسجيل نشاط الصيانة/المعايرة.':'Maintenance/calibration activity recorded.')}catch(e){setError(e)}finally{setBusy(false)}
  }
  async function doWO(){
-  try{setBusy(true);setError('');setSuccess('');await createMedicalWorkOrder(wo);setWo(emptyWO);await load();setSuccess(lang==='ar'?'تم إنشاء أمر العمل الطبي.':'Medical work order created.')}catch(e){setError(e.message)}finally{setBusy(false)}
+  try{setBusy(true);setError('');setSuccess('');await createMedicalWorkOrder(wo);setWo(emptyWO);await load();setSuccess(lang==='ar'?'تم إنشاء أمر العمل الطبي.':'Medical work order created.')}catch(e){setError(e)}finally{setBusy(false)}
  }
  async function doType(){
-  try{setBusy(true);setError('');await saveMedicalType(typeForm);setTypeForm(emptyType);await load();setSuccess(lang==='ar'?'تم حفظ نوع الجهاز.':'Medical device type saved.')}catch(e){setError(e.message)}finally{setBusy(false)}
+  try{setBusy(true);setError('');await saveMedicalType(typeForm);setTypeForm(emptyType);await load();setSuccess(lang==='ar'?'تم حفظ نوع الجهاز.':'Medical device type saved.')}catch(e){setError(e)}finally{setBusy(false)}
  }
  async function doBrand(){
-  try{setBusy(true);setError('');await saveMedicalManufacturer(brandForm);setBrandForm(emptyBrand);await load();setSuccess(lang==='ar'?'تم حفظ الشركة المصنعة.':'Manufacturer saved.')}catch(e){setError(e.message)}finally{setBusy(false)}
+  try{setBusy(true);setError('');await saveMedicalManufacturer(brandForm);setBrandForm(emptyBrand);await load();setSuccess(lang==='ar'?'تم حفظ الشركة المصنعة.':'Manufacturer saved.')}catch(e){setError(e)}finally{setBusy(false)}
  }
 
  if(!data)return <section className="facility-module"><h1>{lang==='ar'?'صيانة الأجهزة الطبية':'Medical Equipment Maintenance'}</h1><Notice error={error}/><p>Loading…</p></section>

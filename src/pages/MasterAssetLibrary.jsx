@@ -59,7 +59,7 @@ export default function MasterAssetLibrary(){
  const emptyTemplate={id:'',asset_type_id:'',manufacturer_id:'',title_ar:'',title_en:'',frequency:'monthly',estimated_minutes:60,reference:''}
  const emptyStep={id:'',template_id:'',seq:1,title_ar:'',title_en:'',instructions_ar:'',instructions_en:'',task_type:'inspection',response_type:'pass_fail',unit:'',safety_notes:'',tools:'',materials:''}
  const [assetForm,setAssetForm]=useState(emptyAsset),[brandForm,setBrandForm]=useState(emptyBrand),[optionForm,setOptionForm]=useState(emptyOption),[templateForm,setTemplateForm]=useState(emptyTemplate),[stepForm,setStepForm]=useState(emptyStep)
- const load=async()=>{try{setError('');setData(await loadMasterAssetLibrary())}catch(e){setError(e.message)}}
+ const load=async()=>{try{setError('');setData(await loadMasterAssetLibrary())}catch(e){setError(e)}}
  useEffect(()=>{load()},[])
 
  const systems=useMemo(()=>[...new Set((data?.types||[]).map(x=>x.system_code))].sort(),[data])
@@ -104,7 +104,7 @@ export default function MasterAssetLibrary(){
    setSuccess(lang==='ar'
     ?`${t.icon_text||'🔧'} تم تجهيز ${t.name_ar} للمنظمة وإنشاء ${r?.procedures_created||0} برنامج صيانة.`
     :`${t.icon_text||'🔧'} ${t.name_en} prepared; ${r?.procedures_created||0} maintenance procedures created.`)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  const saveAdmin=async(kind)=>{
@@ -122,7 +122,7 @@ export default function MasterAssetLibrary(){
    if(kind==='template')setTemplateForm(emptyTemplate)
    if(kind==='step')setStepForm(emptyStep)
    await load()
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  const editAsset=x=>{setAssetForm({...emptyAsset,...x,expected_life_years:x.expected_life_years||'',default_lead_time_days:x.default_lead_time_days||''});focusAdmin('asset')}
@@ -133,7 +133,7 @@ export default function MasterAssetLibrary(){
 
  const archiveAdmin=async(entity,id,active=false)=>{
   if(!confirm(lang==='ar'?(active?'إعادة تفعيل هذا العنصر؟':'أرشفة هذا العنصر؟'):(active?'Reactivate this item?':'Archive this item?')))return
-  try{setBusy(true);setError('');await setMasterActive(entity,id,active);await load();setSuccess(lang==='ar'?'تم تحديث الحالة.':'Status updated.')}catch(e){setError(e.message)}finally{setBusy(false)}
+  try{setBusy(true);setError('');await setMasterActive(entity,id,active);await load();setSuccess(lang==='ar'?'تم تحديث الحالة.':'Status updated.')}catch(e){setError(e)}finally{setBusy(false)}
  }
 
  return <section className="facility-module asset-library-print">

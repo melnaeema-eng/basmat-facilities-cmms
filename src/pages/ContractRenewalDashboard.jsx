@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadContractRenewal,updateContractRenewal} from '../lib/contractRenewal'
 
 export default function ContractRenewalDashboard(){
@@ -12,7 +12,7 @@ export default function ContractRenewalDashboard(){
  const load=async()=>{
   setBusy(true);setError('')
   try{setData(await loadContractRenewal({horizon_days:horizon}))}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
   finally{setBusy(false)}
  }
  useEffect(()=>{load()},[])
@@ -27,7 +27,7 @@ export default function ContractRenewalDashboard(){
  const save=async e=>{
   e.preventDefault();setBusy(true);setError('')
   try{await updateContractRenewal(edit);setEdit(null);await load()}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -43,7 +43,7 @@ export default function ContractRenewalDashboard(){
    <div><h1>{t('contractRenewalCenter')}</h1></div>
    <button className="btn secondary" onClick={load} disabled={busy}>{t('contractRenewalRefresh')}</button>
   </div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
 
   <div className="facility-panel">
    <div className="form-grid">

@@ -21,7 +21,7 @@ export default function ApprovalPortal(){
     const scopedResult=await loadApprovalPortal(scoped)
     setData(scopedResult)
    }
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  useEffect(()=>{load({organization_id:'',client_id:'',status:''})},[])
  const clients=data?.clients||[]
@@ -50,7 +50,7 @@ export default function ApprovalPortal(){
     due_at:form.due_at?new Date(form.due_at).toISOString():''
    })
    setForm(blankRequest);setSuccess(t('approvalRequestCreated'));await load(filters)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  const decide=async(row,action)=>{
   const comment=(decision[row.id]||'').trim()
@@ -60,7 +60,7 @@ export default function ApprovalPortal(){
   try{
    await approvalAction(action,row.id,{comment})
    setDecision(d=>({...d,[row.id]:''}));setSuccess(t('approvalDecisionSaved'));await load(filters)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  const lookup=async e=>{
   e.preventDefault();if(!selected||!email.trim())return
@@ -68,7 +68,7 @@ export default function ApprovalPortal(){
   try{
    const user=await findConsultant(email,selected.organization_id)
    setFound(user||false)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  const grant=async action=>{
   if(!found||!selected)return
@@ -76,7 +76,7 @@ export default function ApprovalPortal(){
   try{
    await manageConsultant(action,found.id,selected.organization_id,selected.client_id)
    setSuccess(t('approvalAccessSaved'));await load(filters)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  const clientOptions=clients.map(c=>({value:`${c.organization_id}|${c.client_id}`,label:`${c.client_name} — ${roleLabel(c.role)}`}))
  const currentKey=selected?`${selected.organization_id}|${selected.client_id}`:''

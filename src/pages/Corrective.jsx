@@ -26,7 +26,7 @@ export default function Corrective(){
  const [check,setCheck]=useState(null),[checkRevision,retryCheck]=useState(0)
  const [query,setQuery]=useState(''),[filter,setFilter]=useState(''),[scope,setScope]=useState('attention')
 
- const load=async()=>{setError('');try{setData(await loadCorrective())}catch(e){setError(e.message)}}
+ const load=async()=>{setError('');try{setData(await loadCorrective())}catch(e){setError(e)}}
  useEffect(()=>{load()},[])
  const {organization_id,client_id,site_id,contract_id}=form
  const createScope=open&&tab==='work_order'&&organization_id&&client_id&&site_id
@@ -108,7 +108,7 @@ export default function Corrective(){
    const id=await action(tab,null,'create',form)
    setOpen(false);setForm(blank);await load();setSuccess(t('saved'));navigate('/corrective/'+tab+'/'+id)
   }catch(e){
-   setError(e.message==='Project work order creation permission required'?creationMessages.project_access[lang==='ar'?0:1]:e.message)
+   setError(e.message==='Project work order creation permission required'?{ar:creationMessages.project_access[0],en:creationMessages.project_access[1]}:e)
   }finally{setBusy(false)}
  }
 
@@ -118,7 +118,7 @@ export default function Corrective(){
   try{
    const id=await action(tab,row.id,command);await load()
    if(command==='convert')navigate('/corrective/work_order/'+id);else setSuccess(t('saved'))
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  const newAllowed=tab==='request'?can('corrective.request'):can('corrective.manage')

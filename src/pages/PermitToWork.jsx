@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadPermitDashboard,createPermit,loadPermitDetail,addPermitControl,verifyPermitControl,permitAction} from '../lib/permit'
 
 const localValue=(hours=0)=>{
@@ -22,7 +22,7 @@ export default function PermitToWork(){
    setData(x)
    if(!form.site_id&&x.sites?.[0])setForm(v=>({...v,site_id:x.sites[0].id}))
    if(selected){setDetail(await loadPermitDetail(selected))}
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
  useEffect(()=>{load()},[])
@@ -30,7 +30,7 @@ export default function PermitToWork(){
  const openDetail=async id=>{
   setSelected(id);setBusy(true);setError('')
   try{setDetail(await loadPermitDetail(id))}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -41,7 +41,7 @@ export default function PermitToWork(){
    setForm(v=>({...v,title:'',description:'',work_order_id:'',asset_id:'',valid_from:localValue(),valid_to:localValue(8)}))
    await load()
    await openDetail(id)
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -51,13 +51,13 @@ export default function PermitToWork(){
    await addPermitControl({...control,permit_id:selected})
    setControl(v=>({...v,description:''}))
    await openDetail(selected);await load()
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
  const act=async(action,reason=null)=>{
   try{setBusy(true);setError('');await permitAction(selected,action,reason);await openDetail(selected);await load()}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -77,7 +77,7 @@ export default function PermitToWork(){
 
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('permitCenter')}</h1></div><button className="btn secondary" onClick={load} disabled={busy}>{t('permitRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
 
   <div className="stats-grid facility-stats">
    <div className="stat-card"><span>{t('permitTotal')}</span><strong>{s.total||0}</strong></div>
@@ -116,7 +116,7 @@ export default function PermitToWork(){
     <label><input type="checkbox" checked={control.mandatory} onChange={e=>setControl(v=>({...v,mandatory:e.target.checked}))}/>{t('permitMandatory')}</label>
    </div><button className="btn secondary" disabled={busy}>{t('permitAddControl')}</button></form>}
 
-   <div className="event-list">{detail.controls?.map(c=><div className="event-item" key={c.id}><strong>{controlLabel(c.control_type)} — {c.description}</strong><span>{c.mandatory?t('permitMandatory'):''} {c.verified_at?'✓':''}</span>{!c.verified_at&&['approved','active'].includes(p.status)&&<button className="btn xs primary" onClick={async()=>{try{setBusy(true);await verifyPermitControl(c.id,'Verified');await openDetail(selected);await load()}catch(e){setError(e.message)}finally{setBusy(false)}}}>{t('permitVerify')}</button>}</div>)}</div>
+   <div className="event-list">{detail.controls?.map(c=><div className="event-item" key={c.id}><strong>{controlLabel(c.control_type)} — {c.description}</strong><span>{c.mandatory?t('permitMandatory'):''} {c.verified_at?'✓':''}</span>{!c.verified_at&&['approved','active'].includes(p.status)&&<button className="btn xs primary" onClick={async()=>{try{setBusy(true);await verifyPermitControl(c.id,'Verified');await openDetail(selected);await load()}catch(e){setError(e)}finally{setBusy(false)}}}>{t('permitVerify')}</button>}</div>)}</div>
 
    <div className="top-actions">
     {p.status==='draft'&&<button className="btn primary" onClick={()=>act('submit')}>{t('permitSubmit')}</button>}

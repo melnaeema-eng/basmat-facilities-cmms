@@ -1,6 +1,6 @@
 import CompanyField from '../components/CompanyField'
 import {useEffect,useMemo,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadEnterpriseAccess,assignEnterpriseScope,setEnterpriseScopeActive} from '../lib/enterpriseAccess'
 import {supabase} from '../lib/supabaseClient'
 
@@ -23,7 +23,7 @@ export default function EnterpriseAccess(){
   setDir(x); if(x.orgs[0])setOrg(x.orgs[0].id)
  })},[])
 
- const load=async(id=org)=>{if(!id)return;setBusy(true);setError('');try{setData(await loadEnterpriseAccess(id))}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async(id=org)=>{if(!id)return;setBusy(true);setError('');try{setData(await loadEnterpriseAccess(id))}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{if(org){setForm(v=>({...v,client_id:'',contract_id:'',site_id:''}));load(org)}},[org])
 
  const clients=useMemo(()=>dir.clients.filter(x=>x.organization_id===org),[dir.clients,org])
@@ -32,13 +32,13 @@ export default function EnterpriseAccess(){
 
  const submit=async e=>{e.preventDefault();setBusy(true);setError('');try{
   await assignEnterpriseScope({...form,organization_id:org});setForm(v=>({...v,user_id:'',role_id:'',client_id:'',contract_id:'',site_id:'',discipline_code:'',valid_from:'',valid_until:''}));await load()
- }catch(e){setError(e.message)}finally{setBusy(false)}}
+ }catch(e){setError(e)}finally{setBusy(false)}}
 
- const toggle=async a=>{setBusy(true);setError('');try{await setEnterpriseScopeActive(a.id,!a.is_active);await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const toggle=async a=>{setBusy(true);setError('');try{await setEnterpriseScopeActive(a.id,!a.is_active);await load()}catch(e){setError(e)}finally{setBusy(false)}}
 
  return <section className="facility-module">
   <div className="page-head"><h1>{t('enterpriseAccessTitle')}</h1><button className="btn secondary" onClick={()=>load()}>{t('eaRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="facility-panel"><div className="form-grid">
    <CompanyField>{t('eaOrg')}<select value={org} onChange={e=>setOrg(e.target.value)}>{dir.orgs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></CompanyField>
   </div></div>

@@ -22,13 +22,13 @@ export default function AssetEditor({record,data,initial={},librarySelection=nul
   setCostReady(!record?.id)
   if(record?.id) supabase.rpc('bf3_asset_cost',{p_id:record.id}).then(({data,error})=>{
    if(activeRequest&&data&&!error){setForm(f=>({...f,...data}));setCostReady(true)}
-   if(activeRequest&&error){setError(error.message);setCostReady(false)}
+   if(activeRequest&&error){setError(error);setCostReady(false)}
   })
   return()=>{activeRequest=false}
  },[record?.id])
  useEffect(()=>{
   let live=true
-  loadMasterAssetLibrary().then(x=>{if(live)setLibrary(x)}).catch(e=>{if(live)setError(e.message)})
+  loadMasterAssetLibrary().then(x=>{if(live)setLibrary(x)}).catch(e=>{if(live)setError(e)})
   return()=>{live=false}
  },[])
  const set=(key,value)=>setForm(f=>({...f,[key]:value}))
@@ -130,7 +130,7 @@ export default function AssetEditor({record,data,initial={},librarySelection=nul
    for(const k of numbers)if(payload[k]!=null)payload[k]=Number(payload[k])
    const result=await save('bf_assets',payload,record?.id)
    onSaved(result)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  const choice=(key,label,rows,required=false,disabled=false,reset=[])=> <Field label={t(label)} required={required}><Choice rows={rows} lang={lang} value={form[key]} required={required} disabled={disabled} onChange={v=>setForm(f=>({...f,[key]:v,...Object.fromEntries(reset.map(k=>[k,'']))}))}/></Field>
  const input=(key,label,type='text',required=false)=> <Field key={key} label={t(label)} required={required}><input type={type} required={required} min={type==='number'?'0':undefined} step={type==='number'?(key==='expected_life_years'?'1':'0.01'):undefined} value={form[key]??''} onChange={e=>set(key,e.target.value)} onBlur={e=>required&&e.target.value&&focusNextField(e.target)}/></Field>

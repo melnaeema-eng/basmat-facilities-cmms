@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import {Link,useParams} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadAdvanced,loadCosts,stockAction,qty,available,unissued,awaitingReceipt,returnable} from '../lib/advancedStock'
 import {Field,Select,Notice,Status} from '../components/FacilityFields'
 export default function AdvancedStockDetails(){
@@ -17,7 +17,7 @@ export default function AdvancedStockDetails(){
    const request=bundle.requests.find(x=>x.id===id)
    if(request&&can('inventory.cost.view',request.organization_id))setCosts(await loadCosts(request.organization_id,request.work_order_id))
    else setCosts([])
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
  }
  useEffect(()=>{load()},[id])
  const row=data?.requests.find(x=>x.id===id)
@@ -45,7 +45,7 @@ export default function AdvancedStockDetails(){
    setPending(null);await load();setSuccess(t('saved'))
    if(command==='add_line')setForm({part_id:'',owner_client_id:'',quantity:''})
    if(['cancel','close','reject'].includes(command))setReason('')
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
  const retry=()=>pending&&run(pending.command,pending.payload,pending.key)
@@ -61,7 +61,7 @@ export default function AdvancedStockDetails(){
  return <section className="facility-module">
   <div className="page-head"><div><Link to="/advanced-stock">← {t('advancedStock')}</Link><h1>{row?.number||t('loading')}</h1></div><button className="btn secondary" onClick={load}>{t('refresh')}</button></div>
   <Notice error={error} success={success}/>
-  {pending&&!busy&&<div className="facility-panel"><p>{error}</p><button className="btn secondary" onClick={retry}>{t('retryOperation')}</button></div>}
+  {pending&&!busy&&<div className="facility-panel"><p><MessageText value={error}/></p><button className="btn secondary" onClick={retry}>{t('retryOperation')}</button></div>}
   {!row?data?<p>{t('noData')}</p>:<p>{t('loading')}</p>:<>
    <div className="facility-panel"><h3>{t('details')}</h3>{details([['workOrder',<Link to={'/corrective/work_order/'+row.work_order_id}>{wo?.work_order_number||row.work_order_id}</Link>],['status',<Status value={row.status}/>],['reason',row.reason],['createdAt',new Date(row.created_at).toLocaleString(lang)]])}<p className="muted">{t('requestNotice')}</p></div>
    <div className="facility-panel"><h3>{t('advancedRequests')}</h3>

@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Link,useNavigate,useOutletContext,useSearchParams} from 'react-router-dom'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {supabase} from '../lib/supabaseClient'
 import {ownerLogoSource,readOwnerLogo} from '../lib/ownerLogo'
 import {writeMaster} from '../lib/masterRecords'
@@ -30,7 +30,7 @@ export default function MaintenanceCompanies({libraryPath='/facility-reference-l
    const {data,error}=await supabase.rpc('bf_fac_company_workspace_directory')
    if(error)throw error
    setRows(data||[])
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  useEffect(()=>{load()},[])
  const visible=companies.filter(row=>archived?row.status==='archived':row.status!=='archived')
@@ -48,7 +48,7 @@ export default function MaintenanceCompanies({libraryPath='/facility-reference-l
  async function uploadLogo(file){
   if(!file)return
   setReadingLogo(true);setError('')
-  try{set('logo_url',await readOwnerLogo(file))}catch(e){setError(e.message)}finally{setReadingLogo(false)}
+  try{set('logo_url',await readOwnerLogo(file))}catch(e){setError(e)}finally{setReadingLogo(false)}
  }
  async function save(e){
   e.preventDefault();if(busy||readingLogo)return
@@ -60,7 +60,7 @@ export default function MaintenanceCompanies({libraryPath='/facility-reference-l
    if(error)throw error
    setForm(null);changed();await load()
    setSuccess(L('تم حفظ بيانات الشركة.','Company details saved.'))
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  async function archive(row){
   const restore=row.status==='archived'
@@ -70,7 +70,7 @@ export default function MaintenanceCompanies({libraryPath='/facility-reference-l
    await writeMaster('organizations',{...row,status:restore?'active':'archived'},row.id)
    changed();await load()
    setSuccess(restore?L('تمت استعادة الشركة.','Company restored.'):L('تمت أرشفة الشركة.','Company archived.'))
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  return <section className="facility-module">
   <div className="page-head">
@@ -83,8 +83,8 @@ export default function MaintenanceCompanies({libraryPath='/facility-reference-l
     </>}
    </div>
   </div>
-  {error&&<div className="alert error" role="alert">{error}</div>}
-  {success&&<div className="alert success" role="status">{success}</div>}
+  {error&&<div className="alert error" role="alert"><MessageText value={error}/></div>}
+  {success&&<div className="alert success" role="status"><MessageText value={success} kind="success"/></div>}
   {company?<UsersRoles key={company.id} organization={company}/>:<>
    {form&&<form className="facility-panel" onSubmit={save}>
     <h2>{form.id?L('تعديل بيانات الشركة','Edit company details'):L('إضافة شركة','Add company')}</h2>

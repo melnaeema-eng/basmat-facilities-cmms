@@ -50,7 +50,7 @@ export default function LibraryDeployment(){
     .from('bf35_project_sites')
     .select('project_id,organization_id,site_id,client_id')
    if(!psError)setProjectSites(ps||[])
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
  }
 
  useEffect(()=>{refresh()},[])
@@ -134,7 +134,7 @@ export default function LibraryDeployment(){
    setSuccess(ar
     ?`تم اعتماد قوالب المكتبة وإنشاء ${result?.procedures_created||0} إجراء PPM للمنظمة.`
     :`Library templates adopted; ${result?.procedures_created||0} PPM procedures created.`)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  const createPlan=async()=>{
@@ -155,7 +155,7 @@ export default function LibraryDeployment(){
     ?`تم إنشاء خطة PPM للأصل ${selectedAsset?.asset_tag||label(selectedAsset)} بنجاح.`
     :`PPM plan created for ${selectedAsset?.asset_tag||label(selectedAsset)}.`)
    return id
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  if(!master||!ppm)return <section className="facility-module"><p>{ar?'جاري تحميل المكتبة...':'Loading library...'}</p></section>

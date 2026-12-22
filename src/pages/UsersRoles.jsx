@@ -65,7 +65,7 @@ function CompanyUsers({targetOrg,platformAdmin:isPlatformAdmin,organization}){
    setAssignments(pa.data||[])
    if(admin.error)throw admin.error
    setAdminAccess(admin.data||{can_manage:false,roles:[]})
-  }catch(e){setError(e.message||String(e))}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -101,7 +101,7 @@ function CompanyUsers({targetOrg,platformAdmin:isPlatformAdmin,organization}){
    await load()
    if(selected.id===profile?.id)await refreshProfile()
    setSuccess(ar?'تم تثبيت المنظمة الممثلة للمستخدم.':'Represented organization saved.')
-  }catch(e){setError(e.message||String(e))}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -123,7 +123,7 @@ function CompanyUsers({targetOrg,platformAdmin:isPlatformAdmin,organization}){
    await load()
    if(selected.id===profile?.id)await refreshProfile()
    setSuccess(ar?'تم إسناد الدور داخل منظمة المستخدم فقط.':'Role assigned inside the represented organization.')
-  }catch(e){setError(e.message||String(e))}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -138,7 +138,7 @@ function CompanyUsers({targetOrg,platformAdmin:isPlatformAdmin,organization}){
    await load()
    if(user.id===profile?.id)await refreshProfile()
    setSuccess(ar?'تمت إزالة الدور.':'Role removed.')
-  }catch(e){setError(e.message||String(e))}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -150,7 +150,7 @@ function CompanyUsers({targetOrg,platformAdmin:isPlatformAdmin,organization}){
    if(e)throw e
    setCatalog({...cat,roles:(cat?.roles||[]).filter(r=>(adminAccess.roles||[]).some(a=>a.id===r.id))})
    setProjectOpen(true)
-  }catch(e){setError(e.message||String(e))}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -180,7 +180,7 @@ function CompanyUsers({targetOrg,platformAdmin:isPlatformAdmin,organization}){
    setSuccess(ar
     ?'تم إسناد المستخدم للمشروع وربط نطاق الوصول بالمواقع المحددة.'
     :'Project assignment saved and operational access was scoped to the selected project sites.')
-  }catch(e){setError(e.message||String(e))}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -195,13 +195,13 @@ function CompanyUsers({targetOrg,platformAdmin:isPlatformAdmin,organization}){
    if(e)throw e
    await load()
    setSuccess(ar?'تم تحديث إسناد المشروع.':'Project assignment updated.')
-  }catch(e){setError(e.message||String(e))}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
  async function startInvite(){
   setNewMember({full_name:'',email:'',role_id:'',project_ids:[]});setError('');setBusy(true)
-  try{const {data,error}=await supabase.rpc('bf62_project_access_catalog',{p_org:targetOrg});if(error)throw error;setInviteProjects(data?.projects||[]);setInviteOpen(true)}catch(e){setError(e.message||String(e))}finally{setBusy(false)}
+  try{const {data,error}=await supabase.rpc('bf62_project_access_catalog',{p_org:targetOrg});if(error)throw error;setInviteProjects(data?.projects||[]);setInviteOpen(true)}catch(e){setError(e)}finally{setBusy(false)}
  }
  async function inviteMember(e){
   e.preventDefault();if(!canInvite||busy)return
@@ -216,7 +216,7 @@ function CompanyUsers({targetOrg,platformAdmin:isPlatformAdmin,organization}){
    for(const project of newMember.project_ids){const {error}=await supabase.rpc('bf_company_assign_project',{p_user:response.data.user_id,p_org:targetOrg,p_project:project,p_role:role.id,p_site:null,p_discipline:null,p_valid_from:null,p_valid_until:null});if(error)throw error}
    setInviteOpen(false);await load()
    setSuccess(response.data.invited?(ar?'تم إرسال الدعوة وإسناد الدور والمشاريع. يفتح المستخدم رابط البريد لتعيين كلمة مروره.':'Invitation sent and role/projects assigned. The user opens the email link to set their password.'):(ar?'تم ربط المستخدم الموجود بالدور والمشاريع المحددة.':'Existing user assigned to the selected role and projects.'))
-  }catch(e){setError((created?(ar?'تمت إضافة المستخدم؛ تعذّر استكمال إسناد المشروع. استخدم زر إسناد مشروع بجوار اسمه. ':'User added; project assignment needs completion using Assign Project. '):'')+(e.message||String(e)));if(created){setInviteOpen(false);await load();setError((ar?'تمت إضافة المستخدم؛ تعذّر إسناد المشروع. استخدم إسناد مشروع بجوار اسمه. ':'User added; use Assign Project to complete project access. ')+(e.message||String(e)))}}
+  }catch(e){if(created){setInviteOpen(false);await load();setError({ar:'تمت إضافة المستخدم؛ تعذّر استكمال إسناد المشروع. استخدم زر إسناد مشروع بجوار اسمه.',en:'User added; use Assign Project to complete project access.'})}else setError(e)}
   finally{setBusy(false)}
  }
 

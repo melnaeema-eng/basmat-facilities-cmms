@@ -65,12 +65,12 @@ export default function GuidedDevicePPM({data,onRefresh}){
   try{
    const [people,packs]=await Promise.all([loadPPMDirectory(),loadMyExecutionPackages()])
    setDirectory(people||[]);setPackages(packs||[])
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
  }
  useEffect(()=>{loadAux()},[])
  useEffect(()=>{
   if(!pkg){setAttachments([]);return}
-  loadExecutionAttachments(pkg.id).then(setAttachments).catch(e=>setError(e.message))
+  loadExecutionAttachments(pkg.id).then(setAttachments).catch(e=>setError(e))
  },[pkg?.id,jobId])
 
  const stepAttachments=s=>attachments.filter(a=>Number(a.step_seq)===Number(s.seq))
@@ -85,7 +85,7 @@ export default function GuidedDevicePPM({data,onRefresh}){
    await onRefresh?.()
    await loadAux()
    setSuccess(tr('تم تحديث مهمة PPM بنجاح.','PPM job updated successfully.'))
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  async function saveStep(s){
@@ -115,14 +115,14 @@ export default function GuidedDevicePPM({data,onRefresh}){
    const current=(packs||[]).find(p=>p.source_job_type==='facility_ppm'&&p.source_job_id===job.id)
    if(current)setAttachments(await loadExecutionAttachments(current.id))
    setSuccess(tr('تم حفظ الخطوة.','Step saved.'))
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  async function deletePhoto(a){
   if(!confirm(tr('حذف الصورة؟','Delete this photo?')))return
   setBusy(true);setError('')
   try{await removeExecutionEvidence(a);setAttachments(await loadExecutionAttachments(pkg.id))}
-  catch(e){setError(e.message)}finally{setBusy(false)}
+  catch(e){setError(e)}finally{setBusy(false)}
  }
 
  if(!data)return null

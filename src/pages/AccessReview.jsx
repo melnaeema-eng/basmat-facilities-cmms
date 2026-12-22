@@ -1,6 +1,6 @@
 import CompanyField from '../components/CompanyField'
 import {useEffect,useMemo,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {supabase} from '../lib/supabaseClient'
 import AutoQr from '../components/AutoQr'
 import {loadAccessReview,createAccessRequest,decideAccessRequest,reviewAccessScope,processExpiredAccess} from '../lib/accessReview'
@@ -13,16 +13,16 @@ export default function AccessReview(){
  const [form,setForm]=useState({request_type:'new_access',subject_user_id:'',role_id:'',existing_scope_id:'',scope_level:'organization',client_id:'',contract_id:'',site_id:'',discipline_code:'',valid_from:'',valid_until:'',justification:''})
  const [busy,setBusy]=useState(false),[error,setError]=useState('')
 
- useEffect(()=>{supabase.from('bf_organizations').select('id,name').eq('status','active').then(({data,error})=>{if(error){setError(error.message);return}const orgs=data||[];setDir(v=>({...v,orgs}));if(orgs[0])setOrg(orgs[0].id)})},[])
+ useEffect(()=>{supabase.from('bf_organizations').select('id,name').eq('status','active').then(({data,error})=>{if(error){setError(error);return}const orgs=data||[];setDir(v=>({...v,orgs}));if(orgs[0])setOrg(orgs[0].id)})},[])
 
  useEffect(()=>{if(!org)return;Promise.all([
   loadAccessReviewDirectory(org),
   supabase.from('bf_clients').select('id,organization_id,name').eq('status','active'),
   supabase.from('bf_contracts').select('id,organization_id,client_id,contract_number,status'),
   supabase.from('bf_sites').select('id,organization_id,client_id,name').eq('status','active')
- ]).then(rs=>{setDir(v=>({...v,users:rs[0].users||[],roles:rs[0].roles||[],scopes:rs[0].scopes||[],clients:rs[1].data||[],contracts:rs[2].data||[],sites:rs[3].data||[]}))}).catch(e=>setError(e.message))},[org])
+ ]).then(rs=>{setDir(v=>({...v,users:rs[0].users||[],roles:rs[0].roles||[],scopes:rs[0].scopes||[],clients:rs[1].data||[],contracts:rs[2].data||[],sites:rs[3].data||[]}))}).catch(e=>setError(e))},[org])
 
- const load=async()=>{if(!org)return;setBusy(true);setError('');try{setData(await loadAccessReview(org))}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{if(!org)return;setBusy(true);setError('');try{setData(await loadAccessReview(org))}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load()},[org])
 
  const users=useMemo(()=>dir.users.filter(x=>x.organization_id===org),[dir.users,org])
@@ -31,14 +31,14 @@ export default function AccessReview(){
  const contracts=useMemo(()=>dir.contracts.filter(x=>x.organization_id===org&&(!form.client_id||x.client_id===form.client_id)),[dir.contracts,org,form.client_id])
  const sites=useMemo(()=>dir.sites.filter(x=>x.organization_id===org&&(!form.client_id||x.client_id===form.client_id)),[dir.sites,org,form.client_id])
 
- const submit=async e=>{e.preventDefault();setBusy(true);setError('');try{await createAccessRequest({...form,organization_id:org});setForm(v=>({...v,justification:'',valid_until:''}));await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
- const decide=async(id,d)=>{const note=window.prompt('Decision note / ملاحظة القرار','')||'';setBusy(true);setError('');try{await decideAccessRequest(id,d,note);await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
- const review=async(id,d)=>{const note=window.prompt('Review note / ملاحظة المراجعة','')||'';setBusy(true);setError('');try{await reviewAccessScope(id,d,note);await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const submit=async e=>{e.preventDefault();setBusy(true);setError('');try{await createAccessRequest({...form,organization_id:org});setForm(v=>({...v,justification:'',valid_until:''}));await load()}catch(e){setError(e)}finally{setBusy(false)}}
+ const decide=async(id,d)=>{const note=window.prompt('Decision note / ملاحظة القرار','')||'';setBusy(true);setError('');try{await decideAccessRequest(id,d,note);await load()}catch(e){setError(e)}finally{setBusy(false)}}
+ const review=async(id,d)=>{const note=window.prompt('Review note / ملاحظة المراجعة','')||'';setBusy(true);setError('');try{await reviewAccessScope(id,d,note);await load()}catch(e){setError(e)}finally{setBusy(false)}}
  const s=data.summary||{}
 
  return <section className="facility-module">
-  <div className="page-head"><div><h1>{t('accessReviewTitle')}</h1><p className="muted">{t('accessReviewWorkflow')}</p></div><div className="form-actions"><button className="btn secondary" onClick={load}>{t('arRefresh')}</button><button className="btn secondary" onClick={()=>{setBusy(true);processExpiredAccess().then(load).catch(e=>setError(e.message)).finally(()=>setBusy(false))}}>{t('arProcessExpired')}</button></div></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  <div className="page-head"><div><h1>{t('accessReviewTitle')}</h1><p className="muted">{t('accessReviewWorkflow')}</p></div><div className="form-actions"><button className="btn secondary" onClick={load}>{t('arRefresh')}</button><button className="btn secondary" onClick={()=>{setBusy(true);processExpiredAccess().then(load).catch(e=>setError(e)).finally(()=>setBusy(false))}}>{t('arProcessExpired')}</button></div></div>
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="security-mini-grid"><div><span>{t('arPending')}</span><strong>{s.pending_requests||0}</strong></div><div><span>{t('arActiveScopes')}</span><strong>{s.active_scopes||0}</strong></div><div><span>{t('arExpiring')}</span><strong>{s.temporary_expiring_30d||0}</strong></div><div><span>{t('arExpired')}</span><strong>{s.expired_active||0}</strong></div></div>
 
   <div className="facility-panel"><CompanyField>{t('arOrg')}<select value={org} onChange={e=>setOrg(e.target.value)}>{dir.orgs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></CompanyField></div>

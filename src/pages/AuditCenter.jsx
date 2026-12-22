@@ -1,17 +1,17 @@
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadAudit} from '../lib/audit'
 const iso=d=>d.toISOString().slice(0,10)
 export default function AuditCenter(){
  const {t,lang}=useLanguage(),today=new Date(),start=new Date(Date.now()-30*86400000)
  const [from,setFrom]=useState(iso(start)),[to,setTo]=useState(iso(today)),[source,setSource]=useState('')
  const [data,setData]=useState({items:[],total:0,has_more:false}),[busy,setBusy]=useState(false),[error,setError]=useState('')
- const load=async()=>{setBusy(true);setError('');try{setData(await loadAudit({from,to,source}))}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{setBusy(true);setError('');try{setData(await loadAudit({from,to,source}))}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load()},[])
  const sourceLabel=s=>t('audit'+s[0].toUpperCase()+s.slice(1))
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('auditCenter')}</h1><p className="muted">{t('auditTotal')}: {data.total||0}</p></div><button className="btn secondary" onClick={load} disabled={busy}>{t('auditRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="facility-panel"><div className="form-grid">
    <label>{t('auditSource')}<select value={source} onChange={e=>setSource(e.target.value)}><option value="">{t('auditAll')}</option>{['corrective','ppm','field','inventory','approvals','assets'].map(x=><option key={x} value={x}>{sourceLabel(x)}</option>)}</select></label>
    <label>{t('auditFrom')}<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>

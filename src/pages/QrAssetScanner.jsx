@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {useNavigate} from 'react-router-dom'
 import {BrowserQRCodeReader} from '@zxing/browser'
 import {supabase} from '../lib/supabaseClient'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {useAuth} from '../context/AuthContext'
 
 const inactive=new Set(['closed','completed','cancelled','canceled','archived'])
@@ -88,7 +88,7 @@ export default function QrAssetScanner(){
    }
   }catch(e){
    lockedRef.current=false
-   setError(e.message||String(e))
+   setError(e)
   }finally{setBusy(false)}
  }
 
@@ -129,7 +129,7 @@ export default function QrAssetScanner(){
    </div>
   </div>
 
-  {error&&<div className="alert error">{error}</div>}
+  {error&&<div className="alert error"><MessageText value={error}/></div>}
 
   <div className="facility-panel">
    <div className="row-actions" style={{gap:10,flexWrap:'wrap'}}>

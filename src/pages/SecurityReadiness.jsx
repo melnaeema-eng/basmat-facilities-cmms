@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadSecurityReadiness} from '../lib/securityReadiness'
 
 const labels={
@@ -92,7 +92,7 @@ export default function SecurityReadiness(){
  const {t,lang}=useLanguage()
  const [data,setData]=useState({checks:[],summary:{},production_checklist:[]})
  const [busy,setBusy]=useState(false),[error,setError]=useState('')
- const load=async()=>{setBusy(true);setError('');try{setData(await loadSecurityReadiness())}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{setBusy(true);setError('');try{setData(await loadSecurityReadiness())}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load()},[])
  const s=data.summary||{}
  const total=(Number(s.pass)||0)+(Number(s.warn)||0)+(Number(s.fail)||0)
@@ -109,7 +109,7 @@ export default function SecurityReadiness(){
    <button className="btn secondary" onClick={load} disabled={busy}>{busy?'…':t('secRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
 
   <div className={`facility-panel security-hero status-${overall}`}>
    <div>

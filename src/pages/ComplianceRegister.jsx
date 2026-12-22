@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadCompliance,createComplianceObligation,recordComplianceResult,archiveComplianceObligation} from '../lib/compliance'
 
 const today=()=>new Date().toISOString().slice(0,10)
@@ -21,7 +21,7 @@ export default function ComplianceRegister(){
    const x=await loadCompliance()
    setData(x)
    if(!form.site_id&&x.sites?.[0])setForm(v=>({...v,site_id:x.sites[0].id}))
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
  useEffect(()=>{load()},[])
@@ -34,7 +34,7 @@ export default function ComplianceRegister(){
    await createComplianceObligation(form)
    setForm(v=>({...v,title:'',authority:'',notes:'',asset_id:''}))
    await load()
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -44,7 +44,7 @@ export default function ComplianceRegister(){
    await recordComplianceResult(result)
    setResult({obligation_id:'',result:'pass',completed_at:localNow(),certificate_number:'',evidence_reference:'',valid_until:'',notes:''})
    await load()
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -52,7 +52,7 @@ export default function ComplianceRegister(){
   const reason=prompt(t('complianceArchive'))
   if(!reason)return
   try{setBusy(true);await archiveComplianceObligation(o.id,reason);await load()}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -65,7 +65,7 @@ export default function ComplianceRegister(){
 
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('complianceCenter')}</h1></div><button className="btn secondary" onClick={load} disabled={busy}>{t('complianceRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
 
   <div className="stats-grid facility-stats">
    <div className="stat-card"><span>{t('complianceTotal')}</span><strong>{s.total||0}</strong></div>

@@ -31,7 +31,7 @@ export default function TechnicianExecution(){
     const updated=r.find(x=>x.id===selected.id)
     if(updated)setSelected(updated)
    }
-  }catch(e){setError(e.message)}finally{setLoading(false)}
+  }catch(e){setError(e)}finally{setLoading(false)}
  }
  async function pick(p){
   try{
@@ -41,7 +41,7 @@ export default function TechnicianExecution(){
    const d={}
    for(const x of r)d[x.step_seq]={pass_fail:x.pass_fail||'',reading_value:x.reading_value??'',result_text:x.result_text||'',notes:x.notes||''}
    setDrafts(d)
-  }catch(e){setSelected(null);setError(e.message)}finally{setDetailLoading(false)}
+  }catch(e){setSelected(null);setError(e)}finally{setDetailLoading(false)}
  }
  useEffect(()=>{load()},[])
 
@@ -66,7 +66,7 @@ export default function TechnicianExecution(){
    setFiles(x=>({...x,[s.seq]:[]}))
    setAttachments(await loadExecutionAttachments(selected.id))
    setSuccess(ar?'تم رفع المرفقات إلى التخزين الآمن.':'Evidence uploaded to secure storage.')
-  }catch(e){setError(e.message)}finally{setUploading(false)}
+  }catch(e){setError(e)}finally{setUploading(false)}
  }
  async function removeAttachment(a){
   if(!actionAccess.canEdit||busy||uploading)return
@@ -74,15 +74,15 @@ export default function TechnicianExecution(){
    setUploading(true);setError('')
    await removeExecutionEvidence(a)
    setAttachments(await loadExecutionAttachments(selected.id))
-  }catch(e){setError(e.message)}finally{setUploading(false)}
+  }catch(e){setError(e)}finally{setUploading(false)}
  }
  async function openAttachment(a){
-  try{setError('');await openExecutionEvidence(a)}catch(e){setError(e.message)}
+  try{setError('');await openExecutionEvidence(a)}catch(e){setError(e)}
  }
 
  async function start(){
   if(!actionAccess.canStart||busy||uploading)return
-  try{setBusy(true);setError('');await startExecutionPackage(selected.id);await load();setSuccess(ar?'تم بدء التنفيذ.':'Execution started.')}catch(e){setError(e.message)}finally{setBusy(false)}
+  try{setBusy(true);setError('');await startExecutionPackage(selected.id);await load();setSuccess(ar?'تم بدء التنفيذ.':'Execution started.')}catch(e){setError(e)}finally{setBusy(false)}
  }
  async function saveStep(s){
   if(!actionAccess.canEdit||busy||uploading)return
@@ -91,7 +91,7 @@ export default function TechnicianExecution(){
    await submitExecutionStep(selected.id,{seq:s.seq,...draft(s.seq)})
    const r=await loadExecutionResults(selected.id);setResults(r)
    setSuccess(ar?`تم حفظ الخطوة ${s.seq}.`:`Step ${s.seq} saved.`)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  async function complete(){
   if(!actionAccess.canEdit||busy||uploading)return
@@ -102,7 +102,7 @@ export default function TechnicianExecution(){
    const r=await loadMyExecutionPackages()
    const u=r.find(x=>x.id===selected.id);if(u)setSelected(u)
    setSuccess(ar?'تم إكمال الإجراء بنجاح.':'Procedure completed successfully.')
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  const {next:nextStep,completed:savedSteps,failed:failedSteps}=executionFocus(steps,results)

@@ -1,6 +1,6 @@
 import CompanyField from '../components/CompanyField'
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadDocumentControl,createControlledDocument,addDocumentRevision,archiveControlledDocument} from '../lib/documentControl'
 import {supabase} from '../lib/supabaseClient'
 
@@ -12,20 +12,20 @@ export default function DocumentControl(){
  const [directory,setDirectory]=useState({orgs:[],clients:[],sites:[],assets:[]})
  const [form,setForm]=useState({organization_id:'',client_id:'',site_id:'',asset_id:'',document_type:'drawing',title:'',discipline:'general',expiry_date:''})
  const [rev,setRev]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('')
- const load=async()=>{setBusy(true);setError('');try{setData(await loadDocumentControl())}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{setBusy(true);setError('');try{setData(await loadDocumentControl())}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load();Promise.all([
   supabase.from('bf_organizations').select('id,name').eq('status','active'),
   supabase.from('bf_clients').select('id,organization_id,name').eq('status','active'),
   supabase.from('bf_sites').select('id,organization_id,client_id,name').eq('status','active'),
   supabase.from('bf_assets').select('id,organization_id,client_id,site_id,asset_tag,name_ar,name_en').eq('status','active')
  ]).then(rs=>setDirectory({orgs:rs[0].data||[],clients:rs[1].data||[],sites:rs[2].data||[],assets:rs[3].data||[]}))},[])
- const save=async e=>{e.preventDefault();try{setBusy(true);await createControlledDocument(form);setForm(v=>({...v,title:'',expiry_date:''}));await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
- const saveRev=async e=>{e.preventDefault();try{setBusy(true);await addDocumentRevision(rev);setRev(null);await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
- const archive=async id=>{try{setBusy(true);await archiveControlledDocument(id);await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const save=async e=>{e.preventDefault();try{setBusy(true);await createControlledDocument(form);setForm(v=>({...v,title:'',expiry_date:''}));await load()}catch(e){setError(e)}finally{setBusy(false)}}
+ const saveRev=async e=>{e.preventDefault();try{setBusy(true);await addDocumentRevision(rev);setRev(null);await load()}catch(e){setError(e)}finally{setBusy(false)}}
+ const archive=async id=>{try{setBusy(true);await archiveControlledDocument(id);await load()}catch(e){setError(e)}finally{setBusy(false)}}
  const s=data.summary||{}
  return <section className="facility-module">
   <div className="page-head"><h1>{t('documentControlTitle')}</h1><button className="btn secondary" onClick={load}>{t('dcRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="stats-grid facility-stats">{[['dcTotal',s.total],['dcActive',s.active],['dcArchived',s.archived],['dcExpiring',s.expiring_60],['dcNoRevision',s.without_revision]].map(([k,v])=><div className="stat-card" key={k}><span>{t(k)}</span><strong>{v??0}</strong></div>)}</div>
   <form className="facility-panel" onSubmit={save}><h2>{t('dcNew')}</h2><div className="form-grid">
    <CompanyField>Organization<select required value={form.organization_id} onChange={e=>setForm(v=>({...v,organization_id:e.target.value,client_id:'',site_id:'',asset_id:''}))}><option value="">—</option>{directory.orgs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></CompanyField>

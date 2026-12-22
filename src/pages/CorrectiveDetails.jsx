@@ -19,7 +19,7 @@ export default function CorrectiveDetails(){
    setData(bundle);setHistory(events)
    const row=(kind==='request'?bundle.requests:bundle.workOrders).find(x=>x.id===id)
    if(row)setForm(f=>({...f,diagnosis:row.diagnosis||'',root_cause:row.root_cause||'',work_performed:row.work_performed||'',tests_performed:row.tests_performed||'',recommendations:row.recommendations||''}))
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
  }
  useEffect(()=>{load()},[kind,id])
  const row=(kind==='request'?data?.requests:data?.workOrders)?.find(x=>x.id===id)
@@ -38,7 +38,7 @@ export default function CorrectiveDetails(){
    if(command==='convert'){navigate('/corrective/work_order/'+result);return}
    await load();setSuccess(t('saved'))
    if(command==='note')setForm(f=>({...f,text:''}))
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  const button=(command,enabled,payload={},primary=false)=>enabled?<button type="button" disabled={busy} className={'btn '+(primary?'primary':'secondary')} onClick={()=>run(command,payload)}>{t(command)}</button>:null
  const value=x=>lang==='ar'?x?.name_ar||x?.name_en||x?.name:x?.name_en||x?.name_ar||x?.name

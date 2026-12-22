@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {useNavigate} from 'react-router-dom'
 import {BrowserQRCodeReader} from '@zxing/browser'
 import {supabase} from '../lib/supabaseClient'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 
 const inactiveStatuses=new Set(['closed','completed','cancelled','canceled','archived'])
 
@@ -110,7 +110,7 @@ export default function MobileAssetEntry(){
       stopCamera()
     }catch(e){
       lockedRef.current=false
-      setError(e.message||String(e))
+      setError(e)
     }finally{
       setBusy(false)
     }
@@ -165,7 +165,7 @@ export default function MobileAssetEntry(){
       </button>
     </div>
 
-    {error&&<div className="alert error">{error}</div>}
+    {error&&<div className="alert error"><MessageText value={error}/></div>}
 
     {mode==='scan'&&<>
       <button type="button" className="btn primary" onClick={camera?stopCamera:startCamera} disabled={busy}>

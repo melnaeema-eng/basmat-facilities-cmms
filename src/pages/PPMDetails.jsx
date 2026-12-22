@@ -21,13 +21,13 @@ export default function PPMDetails(){
  const [data,setData]=useState(null),[directory,setDirectory]=useState([]),[history,setHistory]=useState([]),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
  const [editingStep,setEditingStep]=useState(null),[step,setStep]=useState(blankStep),[inputs,setInputs]=useState({}),[assignee,setAssignee]=useState(''),[through,setThrough]=useState(new Date(new Date().getFullYear(),11,31).toISOString().slice(0,10)),[reason,setReason]=useState(''),[reviewStep,setReviewStep]=useState(null)
  const [cycleProjects,setCycleProjects]=useState([]),[cycleProject,setCycleProject]=useState('')
- useEffect(()=>{let alive=true;readCycle(localStorage.getItem('basmat.active.organization')).then(d=>{if(alive)setCycleProjects(d.projects||[])}).catch(e=>{if(alive&&!migrationMissing(e))setError(e.message)});return()=>{alive=false}},[])
+ useEffect(()=>{let alive=true;readCycle(localStorage.getItem('basmat.active.organization')).then(d=>{if(alive)setCycleProjects(d.projects||[])}).catch(e=>{if(alive&&!migrationMissing(e))setError(e)});return()=>{alive=false}},[])
  const load=async()=>{
   setError('')
   try{
    const [bundle,people,events]=await Promise.all([loadPPM(),loadPPMDirectory(),loadPPMHistory(kind,id)])
    setData(bundle);setDirectory(people);setHistory(events)
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
  }
  useEffect(()=>{setReviewStep(null);load()},[kind,id])
  const row=(kind==='procedure'?data?.procedures:kind==='plan'?data?.plans:data?.jobs)?.find(x=>x.id===id)
@@ -39,7 +39,7 @@ export default function PPMDetails(){
  useEffect(()=>{
   if(!importedOem)return
   let active=true
-  medicalOemAction('reference',{p_procedure:id}).then(value=>{if(active)setOem(value)},e=>{if(active)setError(e.message)})
+  medicalOemAction('reference',{p_procedure:id}).then(value=>{if(active)setOem(value)},e=>{if(active)setError(e)})
   return()=>{active=false}
  },[importedOem,id])
  const planProcedure=kind==='plan'?data?.procedures.find(p=>p.id===row?.procedure_id):null
@@ -75,7 +75,7 @@ export default function PPMDetails(){
    if(command==='revise'){navigate('/ppm/procedure/'+result);return}
    await load();setSuccess(t('saved'))
    if(['add_step','update_step','delete_step'].includes(command)){setStep(blankStep);setEditingStep(null)}
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  const reviewOem=async decision=>{
   if(busy||!oem||reviewComment.trim().length<5||(decision==='approve'&&!oemChecked))return
@@ -89,12 +89,7 @@ export default function PPMDetails(){
    setSuccess(t('saved'))
    setReviewComment('');setOemChecked(false)
   }catch(e){
-   const message=lang==='ar'?{
-    OEM_INDEPENDENT:'اعتماد دليل المصنع يتطلب مراجعًا مخوّلًا غير منشئ الإجراء.',
-    OEM_STEP_SOURCE:'أكمل تعليمات الخطوات ومراجعها من دليل المصنع.',
-    OEM_REVIEW_REQUIRED:'أضف ملاحظات المراجعة وأكّد مطابقة الدليل للموديل والخطوات.'
-   }[e.message]:null
-   setError(message||e.message)
+   setError(e)
   }finally{setBusy(false)}
  }
  const button=(command,enabled,payload={},primary=false)=>enabled?<button type="button" disabled={busy} className={'btn '+(primary?'primary':'secondary')} onClick={()=>run(command,payload)}>{t(command)}</button>:null
@@ -111,7 +106,7 @@ export default function PPMDetails(){
   if(!confirm(t('confirmAction')))return
   setBusy(true);setError('')
   try{const requestId=await ppmAction('job',id,'followup',{step_id:s.id});await load();setSuccess(t('saved'))}
-  catch(e){setError(e.message)}finally{setBusy(false)}
+  catch(e){setError(e)}finally{setBusy(false)}
  }
  const stepForm=async e=>{e.preventDefault();await run(editingStep?'update_step':'add_step',{...step,...(editingStep?{step_id:editingStep}:{})})}
  const editStep=s=>{setEditingStep(s.id);setStep({...blankStep,...s,min_value:s.min_value??'',max_value:s.max_value??''})}

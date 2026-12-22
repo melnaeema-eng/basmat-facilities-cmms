@@ -1,7 +1,7 @@
 import CompanyField from '../components/CompanyField'
 ﻿import {useMemo,useState} from 'react'
 import {useAuth} from '../context/AuthContext'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import DataTable from '../components/DataTable'
 import Modal from '../components/Modal'
 import {useMasterRecords} from '../lib/useMasterRecords'
@@ -82,7 +82,7 @@ export default function MasterManagement({kind}){
    setOwnerOpen(false)
    setSuccess(lang==='ar'?'تمت إضافة المالك واختياره للعقد':'Owner added and selected for the contract')
    await refresh({silent:true})
-  }catch(e){setOwnerError(e.message||String(e))}
+  }catch(e){setOwnerError(e)}
   finally{setOwnerBusy(false)}
  }
  const submit=async e=>{
@@ -99,12 +99,12 @@ export default function MasterManagement({kind}){
    if(kind==='clients')setFilterClient('')
    else if(saved.client_id)setFilterClient(saved.client_id)
    setFilterStatus('');setSearch('')
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
  }
  const archive=async row=>{
   const next=row.status==='archived'?'active':'archived'
   if(!confirm(t(next==='archived'?'confirmArchive':'confirmRestore')))return
-  try{await persist({...row,status:next},row.id);setSuccess(t('saved'))}catch(e){setError(e.message)}
+  try{await persist({...row,status:next},row.id);setSuccess(t('saved'))}catch(e){setError(e)}
  }
  const options=(key)=>{
   if(key==='status')return statuses[kind].map(v=>({id:v,label:t(v)}))
@@ -136,8 +136,8 @@ export default function MasterManagement({kind}){
  const allowCreate=kind==='organizations'?can('organizations.manage'):orgs.some(o=>isActive(o)&&can(cfg.permission+'.manage',o.id))
  return <section className="facility-module">
   <div className="page-head"><h1>{t(kind)}</h1><div className="row-actions"><button className="btn secondary" onClick={()=>refresh()} disabled={busy||loading}>{t('refresh')}</button>{allowCreate&&<button className="btn primary" onClick={()=>start()} disabled={busy}>{t('add')}</button>}</div></div>
-  {error&&<div className="alert error" role="alert">{error}<button type="button" className="btn xs secondary" onClick={()=>refresh()}>{t('refresh')}</button></div>}
-  {success&&<div className="alert success" role="status">{success==='saved'?t('saved'):success}</div>}
+  {error&&<div className="alert error" role="alert"><MessageText value={error}/><button type="button" className="btn xs secondary" onClick={()=>refresh()}>{t('refresh')}</button></div>}
+  {success&&<div className="alert success" role="status"><MessageText value={success==='saved'?t('saved'):success} kind="success"/></div>}
   <div className="facility-panel filter-grid">
    <label>{t('search')}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t('search')}/></label>
    <CompanyField>{t('organization')}<select value={filterOrg} onChange={e=>{setFilterOrg(e.target.value);setFilterClient('')}}><option value="">{t('all')}</option>{orgs.filter(allowedOrg).map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></CompanyField>
@@ -149,19 +149,19 @@ export default function MasterManagement({kind}){
   <Modal open={open} title={ownerOpen?(lang==='ar'?'إضافة مالك جديد':'Add new owner'):editing?t('edit'):t('add')} onClose={()=>{if(!busy&&!ownerBusy){if(ownerOpen)setOwnerOpen(false);else setOpen(false)}}}>
    {ownerOpen?<form onSubmit={saveOwner} className="form-grid">
     <p className="span-2">{lang==='ar'?'سيُحفظ المالك ويُختار تلقائيًا في العقد. الشركة: ':'The owner will be saved and selected for this contract. Organization: '}{labelFor(orgs,form.organization_id)}</p>
-    {ownerError&&<div className="alert error span-2" role="alert">{ownerError}</div>}
+    {ownerError&&<div className="alert error span-2" role="alert"><MessageText value={ownerError}/></div>}
     <label className="span-2">{lang==='ar'?'اسم المالك':'Owner name'}<input autoFocus required value={ownerForm.name} disabled={ownerBusy} onChange={e=>setOwnerForm(f=>({...f,name:e.target.value}))}/></label>
     <label>{lang==='ar'?'البريد الإلكتروني — اختياري':'Email — optional'}<input type="email" value={ownerForm.email} disabled={ownerBusy} onChange={e=>setOwnerForm(f=>({...f,email:e.target.value}))}/></label>
     <label>{lang==='ar'?'الهاتف — اختياري':'Phone — optional'}<input type="tel" value={ownerForm.phone} disabled={ownerBusy} onChange={e=>setOwnerForm(f=>({...f,phone:e.target.value}))}/></label>
-    <label className="span-2">{lang==='ar'?'شعار المالك — اختياري':'Owner logo — optional'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={ownerBusy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setOwnerBusy(true);setOwnerError('');try{const logo=await readOwnerLogo(file);setOwnerForm(f=>({...f,logo_url:logo}))}catch(e){setOwnerError(e.message)}finally{setOwnerBusy(false)}}}/></label>
+    <label className="span-2">{lang==='ar'?'شعار المالك — اختياري':'Owner logo — optional'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={ownerBusy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setOwnerBusy(true);setOwnerError('');try{const logo=await readOwnerLogo(file);setOwnerForm(f=>({...f,logo_url:logo}))}catch(e){setOwnerError(e)}finally{setOwnerBusy(false)}}}/></label>
     {ownerLogoSource(ownerForm.logo_url)&&<div className="span-2"><img src={ownerLogoSource(ownerForm.logo_url)} alt={lang==='ar'?'شعار المالك':'Owner logo'} style={{width:90,height:65,objectFit:'contain'}}/><button type="button" className="btn secondary" disabled={ownerBusy} onClick={()=>setOwnerForm(f=>({...f,logo_url:''}))}>{lang==='ar'?'إزالة الشعار':'Remove logo'}</button></div>}
     <div className="form-actions"><button type="button" className="btn secondary" disabled={ownerBusy} onClick={()=>setOwnerOpen(false)}>{lang==='ar'?'العودة للعقد':'Back to contract'}</button><button className="btn primary" disabled={ownerBusy}>{ownerBusy?t('loading'):(lang==='ar'?'حفظ المالك والمتابعة':'Save owner and continue')}</button></div>
    </form>:<form onSubmit={submit} className="form-grid">
    <SiteGeoFields kind={kind} form={form} set={set} lang={lang}/>
-    {error&&<div className="alert error span-2" role="alert">{error}</div>}
+    {error&&<div className="alert error span-2" role="alert"><MessageText value={error}/></div>}
     {cfg.fields.map(renderField)}
     {kind==='contracts'&&<ContractSlaFields value={form.sla_targets} onChange={value=>set('sla_targets',value)} disabled={busy} lang={lang}/>}
-    {kind==='clients'&&<div className="span-2"><label>{lang==='ar'?'شعار المالك — يظهَر في التقارير والجواز والتاق والمستندات':'Owner logo — shared by reports, passports, tags and documents'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={async e=>{try{const file=e.target.files?.[0];if(file)set('logo_url',await readOwnerLogo(file))}catch(e){setError(e.message)}}}/></label><label>{lang==='ar'?'أو رابط HTTPS للشعار':'Or logo HTTPS URL'}<input type="url" value={String(form.logo_url||'').startsWith('data:')?'':form.logo_url||''} disabled={busy} onChange={e=>set('logo_url',e.target.value)} placeholder="https://…"/></label>{ownerLogoSource(form.logo_url)&&<div style={{display:'flex',alignItems:'center',gap:12,marginTop:10}}><img src={ownerLogoSource(form.logo_url)} alt={lang==='ar'?'معاينة شعار المالك':'Owner logo preview'} style={{width:90,height:65,objectFit:'contain'}}/><button type="button" className="btn" onClick={()=>set('logo_url','')}>{lang==='ar'?'إزالة الشعار':'Remove logo'}</button></div>}</div>}
+    {kind==='clients'&&<div className="span-2"><label>{lang==='ar'?'شعار المالك — يظهَر في التقارير والجواز والتاق والمستندات':'Owner logo — shared by reports, passports, tags and documents'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={async e=>{try{const file=e.target.files?.[0];if(file)set('logo_url',await readOwnerLogo(file))}catch(e){setError(e)}}}/></label><label>{lang==='ar'?'أو رابط HTTPS للشعار':'Or logo HTTPS URL'}<input type="url" value={String(form.logo_url||'').startsWith('data:')?'':form.logo_url||''} disabled={busy} onChange={e=>set('logo_url',e.target.value)} placeholder="https://…"/></label>{ownerLogoSource(form.logo_url)&&<div style={{display:'flex',alignItems:'center',gap:12,marginTop:10}}><img src={ownerLogoSource(form.logo_url)} alt={lang==='ar'?'معاينة شعار المالك':'Owner logo preview'} style={{width:90,height:65,objectFit:'contain'}}/><button type="button" className="btn" onClick={()=>set('logo_url','')}>{lang==='ar'?'إزالة الشعار':'Remove logo'}</button></div>}</div>}
     <div className="form-actions"><button type="button" className="btn secondary" disabled={busy} onClick={()=>setOpen(false)}>{t('cancel')}</button><button className="btn primary" disabled={busy}>{busy?t('loading'):t('save')}</button></div>
    </form>}
   </Modal>

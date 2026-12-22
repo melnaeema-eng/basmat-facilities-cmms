@@ -7,7 +7,7 @@ import {useAuth} from '../context/AuthContext'
 import {ownerReportPeriod} from '../lib/ownerReportModel'
 import {displayReportValue} from '../lib/reportDisplay'
 import {ownerReportStatus} from '../lib/ownerReportPresentation.js'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {
  loadOwnerReportDirectory,loadBranding,saveBranding,loadOwnerReportData,archiveOwnerReport,loadArchivedReports,
  markReportPrinted,markReportSent,markReportAcknowledged,loadReportEvents
@@ -18,9 +18,9 @@ const dateFmt=v=>displayReportValue(v,'due_date','ar')
 const dateTimeFmt=v=>displayReportValue(v,'generated_at','ar')
 const safe=v=>v==null||v===''?'—':v
 const periodFor=ownerReportPeriod
-function readLogo(file,setter){
+function readLogo(file,setter,onError){
  if(!file)return
- if(file.size>1024*1024){alert('Logo must be 1 MB or less');return}
+ if(file.size>1024*1024){onError(new Error('Logo must be 1 MB or less'));return}
  const r=new FileReader();r.onload=()=>setter(String(r.result||''));r.readAsDataURL(file)
 }
 function pctTone(v){return v>=95?'#067647':v>=85?'#b54708':'#b42318'}
@@ -77,7 +77,7 @@ export default function OwnerReports(){
 
  useEffect(()=>{
   let active=true
-  loadOwnerReportDirectory().then(d=>{if(active)setDirectory(d)}).catch(e=>{if(active)setError(e.message)})
+  loadOwnerReportDirectory().then(d=>{if(active)setDirectory(d)}).catch(e=>{if(active)setError(e)})
   loadArchivedReports().then(a=>{if(active){setArchives(a);setArchiveError('');setArchiveAvailable(true)}}).catch(e=>{if(active){setArchiveError(archiveMessage(e));setArchiveAvailable(false)}})
   return()=>{active=false}
  },[])
@@ -108,7 +108,7 @@ export default function OwnerReports(){
  const make=async()=>{
   if(reportMode==='contract'?!contractId:!ownerId||!organizationId)return
   try{setLoading(true);setError('');setSaved('');setReport(null);setReport(await loadOwnerReportData({contractId:reportMode==='contract'?contractId:null,organizationId,clientId:ownerId,start,end,lang,reportType}))}
-  catch(e){setError(e.message)}finally{setLoading(false)}
+  catch(e){setError(e)}finally{setLoading(false)}
  }
  const canWriteContract=!!selectedContract&&hasCompanyMembership(selectedContract.organization_id)&&can('reports.view',selectedContract.organization_id)
  const currentBrand={...{
@@ -133,7 +133,7 @@ export default function OwnerReports(){
    setDirectory(d=>({...d,clients:d.clients.map(c=>c.id===data.id?{...c,logo_url:data.logo_url}:c)}))
    setOwnerLogoDraft(null);setEditingOwnerLogo(false)
    setSaved(ar?'تم حفظ شعار المالك لجميع المخرجات الجديدة.':'Owner logo saved for all new outputs.')
-  }catch(e){setError(e.message)}finally{setLoading(false)}
+  }catch(e){setError(e)}finally{setLoading(false)}
  }
  const patchBrand=(k,v)=>setBranding({...currentBrand,[k]:v})
  const saveBrand=async()=>{
@@ -142,7 +142,7 @@ export default function OwnerReports(){
    setLoading(true);setError('')
    const payload={...currentBrand,organization_id:selectedContract.organization_id,contract_id:contractId,updated_at:new Date().toISOString()}
    const b=await saveBranding(payload);setBranding(b);setSaved(ar?'تم حفظ هوية التقرير':'Report branding saved');setEditBrand(false)
-  }catch(e){setError(e.message)}finally{setLoading(false)}
+  }catch(e){setError(e)}finally{setLoading(false)}
  }
  const archive=async()=>{
   if(!report?.contract||!archiveAvailable)return
@@ -163,9 +163,9 @@ export default function OwnerReports(){
    })
    setSaved((ar?'تم اعتماد وأرشفة التقرير: ':'Finalized and archived: ')+r.report_number)
    await refreshArchive()
-  }catch(e){setError(e.message)}finally{setLoading(false)}
+  }catch(e){setError(e)}finally{setLoading(false)}
  }
- const printCurrent=async()=>{try{setError('');await printSamePage(printRef.current)}catch(e){setError(e.message)}}
+ const printCurrent=async()=>{try{setError('');await printSamePage(printRef.current)}catch(e){setError(e)}}
  const previewArchived=run=>{
   setArchivePreview(run)
   window.setTimeout(()=>archivePrintRef.current?.scrollIntoView({behavior:'smooth',block:'start'}),60)
@@ -177,12 +177,12 @@ export default function OwnerReports(){
    await refreshArchive()
    setArchivePreview(updated)
    setSaved(ar?'تم تسجيل عملية الطباعة.':'Print action recorded.')
-   window.setTimeout(()=>printSamePage(archivePrintRef.current).catch(e=>setError(e.message)),120)
-  }catch(e){setError(e.message)}finally{setLoading(false)}
+   window.setTimeout(()=>printSamePage(archivePrintRef.current).catch(e=>setError(e)),120)
+  }catch(e){setError(e)}finally{setLoading(false)}
  }
  const openHistory=async run=>{
   try{setSelectedRun(run);setEvents(await loadReportEvents(run.id))}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
  }
  const sendArchived=async()=>{
   if(!sendRun||!sendTo.trim())return
@@ -192,7 +192,7 @@ export default function OwnerReports(){
    setSaved(ar?'تم تسجيل التقرير كمرسل للمالك.':'Report marked as sent.')
    setSendRun(null);setSendTo('');setSendNotes('')
    await refreshArchive()
-  }catch(e){setError(e.message)}finally{setLoading(false)}
+  }catch(e){setError(e)}finally{setLoading(false)}
  }
  const acknowledge=async run=>{
   try{
@@ -200,7 +200,7 @@ export default function OwnerReports(){
    await markReportAcknowledged(run.id)
    setSaved(ar?'تم تسجيل استلام المالك للتقرير.':'Owner acknowledgement recorded.')
    await refreshArchive()
-  }catch(e){setError(e.message)}finally{setLoading(false)}
+  }catch(e){setError(e)}finally{setLoading(false)}
  }
 
  return <section className="facility-module owner-report-center">
@@ -240,11 +240,11 @@ export default function OwnerReports(){
   `}</style>
 
   <div className="page-head"><div><h1>{ar?'مركز تقارير المالك لأصول المرافق':'Facilities Owner Reporting Center'}</h1><p>{ar?'تقارير صيانة أصول المرافق الأسبوعية والشهرية والسنوية مع الأرشيف وتتبع الطباعة والإرسال.':'Weekly, monthly and annual facility maintenance reports with archive and report-only printing.'}</p></div></div>
-  {error&&<div className="facility-panel" style={{color:'#b42318'}}>{error}</div>}
-  {editingOwnerLogo&&<div className="facility-panel no-print"><h3>{ar?'شعار المالك للتقارير والجواز والتاق والمستندات':'Owner logo for reports, passports, tags and documents'}</h3><input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{try{const file=e.target.files?.[0];if(file)setOwnerLogoDraft(await readOwnerLogo(file))}catch(e){setError(e.message)}}}/>{ownerLogoSource(ownerLogoDraft)&&<img src={ownerLogoSource(ownerLogoDraft)} alt={ar?'معاينة الشعار':'Logo preview'} style={{display:'block',width:100,height:70,objectFit:'contain',margin:10}}/>}<div className="row-actions"><button className="btn primary" disabled={loading||ownerLogoDraft===null} onClick={saveSharedOwnerLogo}>{ar?'حفظ شعار المالك':'Save owner logo'}</button><button className="btn" onClick={()=>setOwnerLogoDraft('')}>{ar?'إزالة':'Remove'}</button><button className="btn" onClick={()=>setEditingOwnerLogo(false)}>{ar?'إلغاء':'Cancel'}</button></div></div>}
+  {error&&<div className="facility-panel" style={{color:'#b42318'}}><MessageText value={error}/></div>}
+  {editingOwnerLogo&&<div className="facility-panel no-print"><h3>{ar?'شعار المالك للتقارير والجواز والتاق والمستندات':'Owner logo for reports, passports, tags and documents'}</h3><input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{try{const file=e.target.files?.[0];if(file)setOwnerLogoDraft(await readOwnerLogo(file))}catch(e){setError(e)}}}/>{ownerLogoSource(ownerLogoDraft)&&<img src={ownerLogoSource(ownerLogoDraft)} alt={ar?'معاينة الشعار':'Logo preview'} style={{display:'block',width:100,height:70,objectFit:'contain',margin:10}}/>}<div className="row-actions"><button className="btn primary" disabled={loading||ownerLogoDraft===null} onClick={saveSharedOwnerLogo}>{ar?'حفظ شعار المالك':'Save owner logo'}</button><button className="btn" onClick={()=>setOwnerLogoDraft('')}>{ar?'إزالة':'Remove'}</button><button className="btn" onClick={()=>setEditingOwnerLogo(false)}>{ar?'إلغاء':'Cancel'}</button></div></div>}
   {brandingError&&<p className="muted no-print" role="status">{brandingError}</p>}
   {archiveError&&<div className="facility-panel no-print" role="status" style={{borderInlineStart:'4px solid #f28c28',color:'#735521'}}>{archiveError}</div>}
-  {saved&&<div className="facility-panel" style={{color:'#067647'}}>{saved}</div>}
+  {saved&&<div className="facility-panel" style={{color:'#067647'}}><MessageText value={saved} kind="success"/></div>}
 
   <div className="facility-panel no-print">
    <div className="or-controls">
@@ -272,8 +272,8 @@ export default function OwnerReports(){
     <label>{ar?'اسم المالك إنجليزي':'Owner English'}<input value={currentBrand.owner_name_en||''} onChange={e=>patchBrand('owner_name_en',e.target.value)}/></label>
     <label>{ar?'اسم المقاول عربي':'Contractor Arabic'}<input value={currentBrand.contractor_name_ar||''} onChange={e=>patchBrand('contractor_name_ar',e.target.value)}/></label>
     <label>{ar?'اسم المقاول إنجليزي':'Contractor English'}<input value={currentBrand.contractor_name_en||''} onChange={e=>patchBrand('contractor_name_en',e.target.value)}/></label>
-    <label>{ar?'شعار المالك':'Owner logo'}<input type="file" accept="image/*" onChange={e=>readLogo(e.target.files?.[0],v=>patchBrand('owner_logo_data',v))}/></label>
-    <label>{ar?'شعار المقاول':'Contractor logo'}<input type="file" accept="image/*" onChange={e=>readLogo(e.target.files?.[0],v=>patchBrand('contractor_logo_data',v))}/></label>
+    <label>{ar?'شعار المالك':'Owner logo'}<input type="file" accept="image/*" onChange={e=>readLogo(e.target.files?.[0],v=>patchBrand('owner_logo_data',v),setError)}/></label>
+    <label>{ar?'شعار المقاول':'Contractor logo'}<input type="file" accept="image/*" onChange={e=>readLogo(e.target.files?.[0],v=>patchBrand('contractor_logo_data',v),setError)}/></label>
     <label>{ar?'أعد بواسطة':'Prepared by'}<input value={currentBrand.prepared_by||''} onChange={e=>patchBrand('prepared_by',e.target.value)}/></label>
     <label>{ar?'راجع بواسطة':'Reviewed by'}<input value={currentBrand.reviewed_by||''} onChange={e=>patchBrand('reviewed_by',e.target.value)}/></label>
     <label>{ar?'اعتمد بواسطة':'Approved by'}<input value={currentBrand.approved_by||''} onChange={e=>patchBrand('approved_by',e.target.value)}/></label>

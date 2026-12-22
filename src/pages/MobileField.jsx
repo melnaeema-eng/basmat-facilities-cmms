@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadMobileField,lookupAsset,fieldAction,uploadEvidence} from '../lib/mobileField'
 import MobileAssetEntry from '../components/MobileAssetEntry'
 
@@ -9,10 +9,10 @@ export default function MobileField(){
  const [assetCode,setAssetCode]=useState(''),[assetResult,setAssetResult]=useState(null)
  const [finish,setFinish]=useState(null),[labor,setLabor]=useState(null),[evidence,setEvidence]=useState(null)
  const [busy,setBusy]=useState(false),[error,setError]=useState('')
- const load=async()=>{setBusy(true);setError('');try{setData(await loadMobileField())}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{setBusy(true);setError('');try{setData(await loadMobileField())}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load()},[])
- const run=async(fn)=>{setBusy(true);setError('');try{await fn();await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
- const search=async e=>{e.preventDefault();setBusy(true);setError('');try{setAssetResult(await lookupAsset(assetCode))}catch(e){setError(e.message);setAssetResult(null)}finally{setBusy(false)}}
+ const run=async(fn)=>{setBusy(true);setError('');try{await fn();await load()}catch(e){setError(e)}finally{setBusy(false)}}
+ const search=async e=>{e.preventDefault();setBusy(true);setError('');try{setAssetResult(await lookupAsset(assetCode))}catch(e){setError(e);setAssetResult(null)}finally{setBusy(false)}}
  const start=wo=>run(()=>fieldAction('start_visit',wo.id))
  const finishVisit=e=>{e.preventDefault();run(async()=>{await fieldAction('finish_visit',finish.wo.id,finish.visitId,{diagnosis:finish.diagnosis,work_performed:finish.work_performed,tests_performed:finish.tests_performed,notes:finish.notes});setFinish(null)})}
  const addLabor=e=>{e.preventDefault();run(async()=>{const end=new Date(),start=new Date(end.getTime()-Number(labor.minutes)*60000);await fieldAction('labor',labor.wo.id,labor.visitId,{started_at:start.toISOString(),ended_at:end.toISOString(),activity:labor.activity});setLabor(null)})}
@@ -21,7 +21,7 @@ export default function MobileField(){
  return <section className="facility-module mobile-field">
   <MobileAssetEntry/>
   <div className="page-head"><h1>{t('mobileFieldTitle')}</h1><button className="btn secondary" onClick={load}>{t('mfRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="stats-grid facility-stats">{[['mfAssigned',s.assigned],['mfP1',s.p1],['mfBreached',s.sla_breached],['mfDueToday',s.due_today],['mfActiveVisit',s.active_visit]].map(([k,v])=><div className="stat-card" key={k}><span>{t(k)}</span><strong>{v??0}</strong></div>)}</div>
   <form className="facility-panel" onSubmit={search}><h2>{t('mfAssetLookup')}</h2><div className="form-grid"><label>{t('mfAssetCode')}<input value={assetCode} onChange={e=>setAssetCode(e.target.value)} required/></label></div><button className="btn primary">{t('mfLookup')}</button></form>
   {assetResult?.asset&&<div className="facility-panel"><h2>{assetResult.asset.asset_tag} — {assetResult.asset.name_ar||assetResult.asset.name_en}</h2><p>{assetResult.asset.client_name} · {assetResult.asset.site_name} · {assetResult.asset.condition} · {assetResult.asset.operational_status}</p></div>}

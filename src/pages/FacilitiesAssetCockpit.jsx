@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {Link,useLocation,useNavigate,useOutletContext} from 'react-router-dom'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {useAuth} from '../context/AuthContext'
 import {supabase} from '../lib/supabaseClient'
 import {loadAll,locationLabel} from '../lib/facility'
@@ -43,7 +43,7 @@ function CompanyAssets({org}){
    const available=(structure.data?.projects||[]).filter(p=>p.status!=='closed')
    setProjects(available)
    setProject(current=>available.some(p=>p.id===current)?current:'')
-  }catch(e){if(ticket===request.current){setError(e.message);setProjects([]);setLinks([])}}finally{if(ticket===request.current)setLoading(false)}
+  }catch(e){if(ticket===request.current){setError(e);setProjects([]);setLinks([])}}finally{if(ticket===request.current)setLoading(false)}
  }
  useEffect(()=>{setProjects([]);setLinks([]);load();return()=>{++request.current}},[org])
  useEffect(()=>{
@@ -65,7 +65,7 @@ function CompanyAssets({org}){
  const initial=useMemo(()=>({organization_id:org,client_id:selected?.client_id||'',site_id:chosenSite?.id||'',name_ar:pick?.type?.name_ar||'',name_en:pick?.type?.name_en||'',manufacturer:pick?.manufacturer?.name||'',model:pick?.option?.model_family||'',criticality:pick?.type?.default_criticality||'medium'}),[org,selected?.client_id,chosenSite?.id,pick])
  return <section className="facility-module facilities-product">
   <div className="page-head"><div><h1>{ar?'تشغيل أصول المرافق':'Facilities Assets & Maintenance'}</h1><p>{ar?'ملف أصل موحد من الوقائية والبلاغ حتى التنفيذ والاعتماد وشهادة الإنجاز.':'One asset record from PPM and faults through execution, approval and completion certification.'}</p></div><div className="row-actions"><Link className="btn" to="/ppm">{ar?'مركز الصيانة الوقائية':'Preventive maintenance'}</Link><Link className="btn secondary" to="/asset-library">{ar?'مكتبة الأصول':'Asset library'}</Link></div></div>
-  {error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}
+  {error&&<div className="alert error" role="alert"><MessageText value={error}/></div>}{notice&&<div className="alert success" role="status"><MessageText value={notice} kind="success"/></div>}
   <div className="facility-panel product-search"><label>{ar?'المشروع':'Project'}<select value={project} disabled={loading} onChange={e=>{setProject(e.target.value);setSite('');setEditing(null)}}><option value="">{ar?'كل المشاريع المتاحة':'All available projects'}</option>{projects.map(p=><option key={p.id} value={p.id}>{recordName(p,lang)}</option>)}</select></label><button className="btn secondary" disabled={loading} onClick={load}>{loading?(ar?'جارٍ التحديث…':'Refreshing…'):(ar?'تحديث المشاريع والمواقع':'Refresh projects & sites')}</button></div>
   <form className="facility-panel product-search" onSubmit={e=>{e.preventDefault();setLimit(40)}}><label>{ar?'البحث عن الأصل':'Find an asset'}<input type="search" value={query} onChange={e=>{setQuery(e.target.value);setLimit(40)}} placeholder={ar?'التاق / السيريال / الاسم / البراند / الموديل / الموقع':'Tag / serial / name / brand / model / location'}/></label><button className="btn primary">{ar?'بحث':'Search'}</button><button type="button" className="btn secondary" onClick={()=>nav('/asset-library')}>{ar?'البحث في المكتبة':'Search the library'}</button></form>
   <details className="facility-panel" open={registration} onToggle={e=>setRegistration(e.currentTarget.open)}><summary>{ar?'إضافة أصل جديد من المكتبة إلى المشروع':'Register a catalog asset to a project'}</summary><div style={{paddingTop:16}}>{!selected?<p>{ar?'اختر المشروع أعلاه، ثم اختر الموقع.':'Select the project above, then the site.'} <Link to="/project-setup">{ar?'إضافة / إعداد مشروع':'Add / set up project'}</Link></p>:<><label>{ar?'المنشأة / الموقع':'Facility / site'}<select value={chosenSite?.id||''} onChange={e=>setSite(e.target.value)}><option value="">{ar?'اختر الموقع':'Select site'}</option>{siteRows.map(s=><option key={s.id} value={s.id}>{recordName(s,lang)}</option>)}</select></label>{!siteRows.length&&<p>{ar?'اربط موقعًا نشطًا بهذا المشروع من إعداد المشروع أولًا.':'Link an active site to this project in Project Setup first.'}</p>}{scopedData&&can('assets.manage',org)&&<AssetEditor key={[project,chosenSite.id,pick?.option?.id||pick?.type?.id||''].join(':')} data={scopedData} initial={initial} librarySelection={pick} onCancel={()=>setRegistration(false)} onSaved={async()=>{setNotice(ar?'تم تسجيل الأصل؛ التاق أُنشئ آليًا.':'Asset registered; its tag was generated automatically.');setRegistration(false);await load()}}/>}{scopedData&&!can('assets.manage',org)&&<p>{ar?'تسجيل الأصل يحتاج صلاحية إدارة الأصول في الشركة الحالية.':'Asset registration requires asset management permission in the current company.'}</p>}</>}</div></details>

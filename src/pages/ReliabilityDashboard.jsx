@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadReliability,openDowntime,closeDowntime,cancelDowntime} from '../lib/reliability'
 
 const iso=d=>d.toISOString().slice(0,10)
@@ -23,7 +23,7 @@ export default function ReliabilityDashboard(){
    const x=await loadReliability({from,to})
    setData(x)
    if(!form.asset_id&&x.assets?.[0])setForm(v=>({...v,asset_id:x.assets[0].asset_id}))
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
  useEffect(()=>{load()},[])
@@ -34,7 +34,7 @@ export default function ReliabilityDashboard(){
    await openDowntime(form)
    setForm(v=>({...v,reason:'',work_order_id:'',started_at:localNow()}))
    await load()
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -42,7 +42,7 @@ export default function ReliabilityDashboard(){
   const resolution=prompt(t('reliabilityResolution'))
   if(!resolution)return
   try{setBusy(true);await closeDowntime(x.id,localNow(),resolution);await load()}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -50,7 +50,7 @@ export default function ReliabilityDashboard(){
   const reason=prompt(t('reliabilityReason'))
   if(!reason)return
   try{setBusy(true);await cancelDowntime(x.id,reason);await load()}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -70,7 +70,7 @@ export default function ReliabilityDashboard(){
    <button className="btn secondary" onClick={load} disabled={busy}>{t('reliabilityRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
 
   <div className="facility-panel">
    <div className="form-grid">

@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Link,useOutletContext} from 'react-router-dom'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadCosting,saveRate,addCost,voidCost} from '../lib/costing'
 
 const dateToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
@@ -48,8 +48,8 @@ function CompanyCosting({org}){
    <button className="btn secondary" disabled={busy} onClick={load}>{t('costingRefresh')}</button>
   </div></div>
   <p>{L('تُحتسب التكلفة الداخلية من ساعات العمل والمواد المصروفة والمصاريف المسجلة. تُسعّر المطالبة من بنود العقد داخل المستخلص.','Internal cost uses labor logs, consumed materials and recorded expenses. Statement claims use contract prices.')}</p>
-  {error&&<div className="alert error" role="alert">{error}</div>}
-  {notice&&<div className="alert success" role="status">{notice}</div>}
+  {error&&<div className="alert error" role="alert"><MessageText value={error}/></div>}
+  {notice&&<div className="alert success" role="status"><MessageText value={notice} kind="success"/></div>}
   {!data&&!error&&<p role="status">{L('جارٍ تحميل تكاليف الصيانة…','Loading maintenance costs…')}</p>}
   {data&&<>
    <div className="stats-grid facility-stats">{[['costingLabor','labor'],['costingMaterial','material'],['costingExtra','extra'],['costingTotal','grand']].map(([label,key])=><div className="stat-card" key={key}><span>{t(label)}</span><strong>{format(data.totals[key])}</strong></div>)}</div>

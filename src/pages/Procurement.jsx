@@ -11,7 +11,7 @@ export default function Procurement({defaultTab='requisitions'}){
  const {can}=useAuth(),{t,lang}=useLanguage(),navigate=useNavigate()
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
  const [tab,setTab]=useState(defaultTab),[org,setOrg]=useState(''),[query,setQuery]=useState(''),[open,setOpen]=useState(false),[form,setForm]=useState({})
- const load=async()=>{setError('');try{setData(await loadProcurement())}catch(e){setError(e.message)}}
+ const load=async()=>{setError('');try{setData(await loadProcurement())}catch(e){setError(e)}}
  useEffect(()=>{load()},[])
  const name=x=>lang==='ar'?x?.name_ar||x?.name_en||x?.name:x?.name_en||x?.name_ar||x?.name
  const opts=(rows,label)=>[{value:'',label:t('select')},...(rows||[]).map(x=>({value:x.id,label:label(x)}))]
@@ -23,7 +23,7 @@ export default function Procurement({defaultTab='requisitions'}){
  const submit=async e=>{
   e.preventDefault();setBusy(true);setError('')
   try{const kind=tab==='suppliers'?'supplier':'requisition';const id=await procurementAction(kind,null,'create',form);setOpen(false);await load();setSuccess(t('saved'));if(kind==='requisition')navigate('/procurement/requisition/'+id)}
-  catch(e){setError(e.message)}finally{setBusy(false)}
+  catch(e){setError(e)}finally{setBusy(false)}
  }
  const columns={
   suppliers:[{key:'code',label:t('supplierCode')},{key:'name',label:t('name')},{key:'contact_name',label:t('contactName')},{key:'phone',label:t('phone')},{key:'status',label:t('status'),render:x=><Status value={x.status}/>}],

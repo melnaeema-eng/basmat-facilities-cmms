@@ -8,7 +8,7 @@ export default function InventoryDetails(){
  const {id}=useParams(),{can,user}=useAuth(),{t,lang}=useLanguage()
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
  const [binId,setBinId]=useState(''),[reason,setReason]=useState('')
- const load=async()=>{setError('');try{setData(await loadInventory())}catch(e){setError(e.message)}}
+ const load=async()=>{setError('');try{setData(await loadInventory())}catch(e){setError(e)}}
  useEffect(()=>{load()},[id])
  const row=data?.requests.find(x=>x.id===id)
  const part=data?.parts.find(x=>x.id===row?.part_id)
@@ -22,7 +22,7 @@ export default function InventoryDetails(){
   if(!confirm(t('confirmAction')))return
   setBusy(true);setError('');setSuccess('')
   try{await inventoryAction('request',id,command,payload);await load();setSuccess(t('saved'))}
-  catch(e){setError(e.message)}finally{setBusy(false)}
+  catch(e){setError(e)}finally{setBusy(false)}
  }
  const button=(command,enabled,payload={},primary=false)=>enabled?<button type="button" disabled={busy} className={'btn '+(primary?'primary':'secondary')} onClick={()=>run(command,payload)}>{t(command)}</button>:null
  const options=[{value:'',label:t('select')},...(data?.stock.filter(x=>x.part_id===row?.part_id&&available(x)>=Number(row?.quantity)&&x.organization_id===row?.organization_id)||[]).map(x=>({value:x.bin_id,label:(data.warehouses.find(w=>w.id===x.warehouse_id)?.name_en||'')+' / '+data.bins.find(b=>b.id===x.bin_id)?.code+' · '+quantity(available(x))}))]

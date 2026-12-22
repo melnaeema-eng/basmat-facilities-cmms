@@ -26,7 +26,7 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false}){
    const current=result.visits.find(v=>v.status==='open'&&v.technician_id===user?.id)||null
    setOwnVisit(current)
    if(current)setLabor(old=>old.started_at?old:{...old,started_at:localDateTime(current.started_at),ended_at:localDateTime(new Date())})
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
  }
  useEffect(()=>{load()},[wo])
  const run=async(command,id=null,payload={})=>{
@@ -48,7 +48,7 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false}){
     let details={}
     try{details=JSON.parse(e.details)||{}}catch{/* Details are hidden outside the current scope. */}
     setBlockingVisit(details)
-   }else setError(e.message)
+   }else setError(e)
   }
   finally{setBusy(false)}
  }
@@ -56,13 +56,13 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false}){
   e.preventDefault();if(!allowed||busy||!file||!ownVisit)return
   setBusy(true);setError('');setSuccess('')
   try{await uploadEvidence(wo,ownVisit.id,file,caption);setFile(null);setCaption('');await load();setSuccess(t('saved'))}
-  catch(e){setError(e.message)}finally{setBusy(false)}
+  catch(e){setError(e)}finally{setBusy(false)}
  }
  const openFile=async id=>{
   try{
    const url=await openEvidence(id)
    window.open(url,'_blank','noopener,noreferrer')
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
  }
  const localDate=value=>value?new Date(value).toLocaleString(lang):'—'
  const allowed=executor&&['accepted','in_progress'].includes(workOrder.status)

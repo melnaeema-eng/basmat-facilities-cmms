@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {useNavigate} from 'react-router-dom'
 import {BrowserQRCodeReader} from '@zxing/browser'
 import {supabase} from '../lib/supabaseClient'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 
 function qrValue(raw){
   const value=(raw||'').trim()
@@ -72,7 +72,7 @@ export default function TechnicianQrCamera(){
       navigate('/asset-passport/'+data[0].id)
     }catch(e){
       lockedRef.current=false
-      setError(e.message)
+      setError(e)
     }finally{
       setBusy(false)
     }
@@ -121,7 +121,7 @@ export default function TechnicianQrCamera(){
       </button>
     </div>
 
-    {error&&<div className="alert error">{error}</div>}
+    {error&&<div className="alert error"><MessageText value={error}/></div>}
 
     {open&&<div style={{marginTop:12,textAlign:'center'}}>
       <video ref={videoRef} playsInline muted

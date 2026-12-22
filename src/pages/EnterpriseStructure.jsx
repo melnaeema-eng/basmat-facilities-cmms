@@ -1,6 +1,6 @@
 import CompanyField,{CompanyAdminOnly} from '../components/CompanyField'
 import {useEffect,useMemo,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {supabase} from '../lib/supabaseClient'
 import {loadEnterpriseStructure,seedServiceLines,createProject,linkProjectSite,createTeam,addTeamMember,loadStaffDirectory} from '../lib/enterpriseStructure'
 
@@ -23,7 +23,7 @@ export default function EnterpriseStructure(){
   loadStaffDirectory()
  ]).then(rs=>{const x={orgs:rs[0].data||[],clients:rs[1].data||[],contracts:rs[2].data||[],sites:rs[3].data||[],roles:rs[4].data||[],users:rs[5]||[]};setDir(x);if(x.orgs[0])setOrg(x.orgs[0].id)})},[])
 
- const load=async(id=org)=>{if(!id)return;setBusy(true);setError('');try{setData(await loadEnterpriseStructure(id))}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async(id=org)=>{if(!id)return;setBusy(true);setError('');try{setData(await loadEnterpriseStructure(id))}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{if(org)load(org)},[org])
 
  const clients=useMemo(()=>dir.clients.filter(x=>x.organization_id===org),[dir.clients,org])
@@ -33,7 +33,7 @@ export default function EnterpriseStructure(){
  const roles=dir.roles.filter(x=>!x.organization_id||x.organization_id===org)
  const users=dir.users.filter(x=>x.organization_id===org)
 
- const run=async fn=>{setBusy(true);setError('');try{await fn();await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const run=async fn=>{setBusy(true);setError('');try{await fn();await load()}catch(e){setError(e)}finally{setBusy(false)}}
  const submitProject=e=>{e.preventDefault();run(async()=>{await createProject({...project,organization_id:org});setProject({client_id:'',contract_id:'',name:'',start_date:'',end_date:''})})}
  const submitLink=e=>{e.preventDefault();run(async()=>{await linkProjectSite(link.project_id,link.site_id);setLink({project_id:'',site_id:''})})}
  const submitTeam=e=>{e.preventDefault();run(async()=>{await createTeam(team);setTeam({project_id:'',service_line_id:'',site_id:'',name:'',discipline_code:'',shift_code:''})})}
@@ -41,7 +41,7 @@ export default function EnterpriseStructure(){
 
  return <section className="facility-module">
   <div className="page-head"><h1>{t('enterpriseStructureTitle')}</h1><div className="row-actions"><CompanyAdminOnly><button className="btn secondary" type="button" onClick={()=>window.location.href='/facility-reference-library'}>مكتبة المرافق | Facilities Library</button></CompanyAdminOnly><button className="btn secondary" onClick={()=>load()}>{t('esRefresh')}</button></div></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="facility-panel"><div className="form-grid"><CompanyField>{t('esOrg')}<select value={org} onChange={e=>setOrg(e.target.value)}>{dir.orgs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></CompanyField></div><button className="btn secondary" onClick={()=>run(()=>seedServiceLines(org))}>{t('esSeed')}</button></div>
 
   <form className="facility-panel" onSubmit={submitProject}><h2>{t('esNewProject')}</h2><div className="form-grid">

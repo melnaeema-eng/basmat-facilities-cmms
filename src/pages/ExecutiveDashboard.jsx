@@ -1,12 +1,12 @@
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadExecutiveDashboard} from '../lib/executive'
 
 export default function ExecutiveDashboard(){
  const {t}=useLanguage()
  const [data,setData]=useState({operations:{},assets:{},commercial:{},risk:{},performance:{},top_risk_work_orders:[],expiring_contracts:[]})
  const [busy,setBusy]=useState(false),[error,setError]=useState('')
- const load=async()=>{setBusy(true);setError('');try{setData(await loadExecutiveDashboard())}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{setBusy(true);setError('');try{setData(await loadExecutiveDashboard())}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load()},[])
  const cards=(title,obj,items)=><div className="facility-panel"><h2>{t(title)}</h2><div className="stats-grid facility-stats">{items.map(([k,f])=><div className="stat-card" key={k}><span>{t(k)}</span><strong>{obj?.[f]??0}</strong></div>)}</div></div>
  return <section className="facility-module">
@@ -17,7 +17,7 @@ export default function ExecutiveDashboard(){
    </div>
    <button className="btn secondary" onClick={load} disabled={busy}>{t('executiveRefresh')}</button>
   </div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   {cards('executiveOperations',data.operations,[['exWoTotal','work_orders_total'],['exWoOpen','work_orders_open'],['exP1','p1_open'],['exSlaBreach','sla_breached'],['exPpmTotal','ppm_total'],['exPpmOverdue','ppm_overdue']])}
   {cards('executiveAssets',data.assets,[['exAssetsTotal','total'],['exCriticalAssets','critical'],['exPoorAssets','poor_failed'],['exOos','out_of_service']])}
   {cards('executiveCommercial',data.commercial,[['exContracts','contracts_total'],['exExpiring','contracts_expiring_60'],['exExpired','contracts_expired'],['exValue','contract_value_expiring_60'],['exCost','maintenance_cost']])}

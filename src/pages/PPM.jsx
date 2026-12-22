@@ -57,7 +57,7 @@ export default function PPM(){
   if(new URLSearchParams(location.search).get('tab')!=='plans')return
   setTab('plans');setQuery('');setFilter('')
  },[location.key,location.search])
- const load=async()=>{setError('');try{setData(await loadPPM())}catch(e){setError(e.message)}}
+ const load=async()=>{setError('');try{setData(await loadPPM())}catch(e){setError(e)}}
  useEffect(()=>{load()},[])
  const name=x=>lang==='ar'?x?.name_ar||x?.name_en||x?.name:x?.name_en||x?.name_ar||x?.name
  const options=(rows,label)=>[{value:'',label:t('select')},...(rows||[]).map(x=>({value:x.id,label:label(x)}))]
@@ -114,7 +114,7 @@ export default function PPM(){
   try{
    const id=await importFacilityOemTemplate(inspectedAssetId,templateId)
    navigate('/ppm/procedure/'+id,{state:{pendingPlan:form,ppmDeskAsset:deskForm?form.asset_id:null}})
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  const change=(key,value)=>setForm(f=>{
   if(key==='organization_id')return {...f,organization_id:value,asset_id:'',procedure_id:'',contract_id:'',category_id:''}
@@ -178,12 +178,12 @@ export default function PPM(){
     return
    }
    navigate('/ppm/procedure/'+id,{state:pendingPlan?{pendingPlan,ppmDeskAsset:deskForm?pendingPlan.asset_id:null}:null})
-  }catch(e){setError(e.message)}finally{saving.current=false;setBusy(false)}
+  }catch(e){setError(e)}finally{saving.current=false;setBusy(false)}
  }
  const run=async(kind,id,command,payload={})=>{
   if(!confirm(t('confirmAction')))return
   setBusy(true);setError('')
-  try{await ppmAction(kind,id,command,payload);await load();setSuccess(t('saved'))}catch(e){setError(e.message)}finally{setBusy(false)}
+  try{await ppmAction(kind,id,command,payload);await load();setSuccess(t('saved'))}catch(e){setError(e)}finally{setBusy(false)}
  }
  const selectTab=next=>{setTab(next);setFilter('');setQuery('')}
  const canManage=tab==='plans'?(canManageFacilityPlan(workspaceId)||can('medical.ppm.manage',workspaceId)):can('ppm.manage')

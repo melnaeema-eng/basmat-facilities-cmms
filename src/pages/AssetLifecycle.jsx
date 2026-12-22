@@ -1,20 +1,20 @@
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadLifecycle,inspectAsset,createClaim,updateClaim,savePlan} from '../lib/lifecycle'
 export default function AssetLifecycle(){
  const {t,lang}=useLanguage(),[data,setData]=useState({assets:[],inspections:[],claims:[],plans:[]}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[assetId,setAssetId]=useState('')
  const [inspection,setInspection]=useState({condition:'good',operational_status:'in_service',score:'',notes:'',next_inspection_date:''})
  const [claim,setClaim]=useState({claim_number:'',provider:'',issue:''})
  const [plan,setPlan]=useState({target_date:'',priority:'medium',reason:'',estimated_cost:'',currency:'SAR',status:'planned'})
- const load=async()=>{setBusy(true);setError('');try{const x=await loadLifecycle();setData(x);if(!assetId&&x.assets?.[0])setAssetId(x.assets[0].id)}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{setBusy(true);setError('');try{const x=await loadLifecycle();setData(x);if(!assetId&&x.assets?.[0])setAssetId(x.assets[0].id)}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load()},[])
  const asset=data.assets?.find(a=>a.id===assetId)
- const submitInspection=async e=>{e.preventDefault();try{setBusy(true);await inspectAsset({...inspection,asset_id:assetId});await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
- const submitClaim=async e=>{e.preventDefault();try{setBusy(true);await createClaim({...claim,asset_id:assetId});setClaim({claim_number:'',provider:'',issue:''});await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
- const submitPlan=async e=>{e.preventDefault();try{setBusy(true);await savePlan({...plan,asset_id:assetId});await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const submitInspection=async e=>{e.preventDefault();try{setBusy(true);await inspectAsset({...inspection,asset_id:assetId});await load()}catch(e){setError(e)}finally{setBusy(false)}}
+ const submitClaim=async e=>{e.preventDefault();try{setBusy(true);await createClaim({...claim,asset_id:assetId});setClaim({claim_number:'',provider:'',issue:''});await load()}catch(e){setError(e)}finally{setBusy(false)}}
+ const submitPlan=async e=>{e.preventDefault();try{setBusy(true);await savePlan({...plan,asset_id:assetId});await load()}catch(e){setError(e)}finally{setBusy(false)}}
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('lifecycleCenter')}</h1></div><button className="btn secondary" onClick={load} disabled={busy}>{t('lifecycleRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="facility-panel"><label>{t('lifecycleAsset')}<select value={assetId} onChange={e=>setAssetId(e.target.value)}>{data.assets?.map(a=><option key={a.id} value={a.id}>{a.asset_tag} — {lang==='ar'?a.name_ar:a.name_en}</option>)}</select></label>
    {asset&&<div className="stats-grid facility-stats"><div className="stat-card"><span>{t('condition')}</span><strong>{t(asset.condition)}</strong></div><div className="stat-card"><span>{t('lifecycleWarrantyDays')}</span><strong>{asset.warranty_days??'—'}</strong></div><div className="stat-card"><span>{t('lifecycleExpectedReplacement')}</span><strong>{asset.expected_replacement_date||'—'}</strong></div></div>}
   </div>

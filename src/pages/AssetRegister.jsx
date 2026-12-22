@@ -12,11 +12,11 @@ export default function AssetRegister(){
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState('')
  const [org,setOrg]=useState(''),[client,setClient]=useState(''),[site,setSite]=useState(''),[category,setCategory]=useState(''),[status,setStatus]=useState(''),[query,setQuery]=useState('')
  const [record,setRecord]=useState(null),[open,setOpen]=useState(false)
- const reload=async()=>{try{setError('');setData(await loadAll())}catch(e){setError(e.message)}}
+ const reload=async()=>{try{setError('');setData(await loadAll())}catch(e){setError(e)}}
  useEffect(()=>{reload()},[])
  const rows=useMemo(()=>data?.assets.filter(a=>(!org||a.organization_id===org)&&(!client||a.client_id===client)&&(!site||a.site_id===site)&&(!category||a.category_id===category)&&(!status||a.status===status)&&(!query||[a.asset_tag,a.name_ar,a.name_en,a.serial_number,a.manufacturer,a.model].join(' ').toLowerCase().includes(query.toLowerCase())))||[],[data,org,client,site,category,status,query])
  const start=(row=null)=>{setRecord(row);setOpen(true);setError('')}
- const change=async(row,next)=>{if(!confirm(t(next==='archived'?'confirmArchive':'confirmRestore')))return;try{await save('bf_assets',{status:next},row.id);await reload();setSuccess(t('saved'))}catch(e){setError(e.message)}}
+ const change=async(row,next)=>{if(!confirm(t(next==='archived'?'confirmArchive':'confirmRestore')))return;try{await save('bf_assets',{status:next},row.id);await reload();setSuccess(t('saved'))}catch(e){setError(e)}}
  const cols=[
   {key:'asset_tag',label:t('assetTag'),render:a=><Link to={'/assets/'+a.id}>{a.asset_tag}</Link>},
   {key:'name',label:t('name'),render:a=>display(a,lang)},

@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadUtilities,createUtilityMeter,addUtilityReading} from '../lib/utilities'
 
 const iso=d=>d.toISOString().slice(0,10)
@@ -21,7 +21,7 @@ export default function UtilitiesDashboard(){
    setData(x)
    if(!meter.site_id&&x.sites?.[0])setMeter(v=>({...v,site_id:x.sites[0].id}))
    if(!reading.meter_id&&x.meters?.[0])setReading(v=>({...v,meter_id:x.meters[0].id}))
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
  useEffect(()=>{load()},[])
@@ -34,7 +34,7 @@ export default function UtilitiesDashboard(){
    await createUtilityMeter(meter)
    setMeter(v=>({...v,asset_id:'',code:'',name:'',target_daily:'',notes:''}))
    await load()
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -44,7 +44,7 @@ export default function UtilitiesDashboard(){
    await addUtilityReading(reading)
    setReading(v=>({...v,reading_at:localNow(),reading_value:'',notes:''}))
    await load()
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -53,7 +53,7 @@ export default function UtilitiesDashboard(){
 
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('utilitiesCenter')}</h1></div><button className="btn secondary" onClick={load} disabled={busy}>{t('utilitiesRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
 
   <div className="facility-panel"><div className="form-grid">
    <label>{t('utilitiesFrom')}<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>

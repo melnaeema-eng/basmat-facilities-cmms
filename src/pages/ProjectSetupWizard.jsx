@@ -2,7 +2,7 @@ import {CompanyAdminOnly} from '../components/CompanyField'
 import {useEffect,useRef,useState} from 'react'
 import {useNavigate} from 'react-router-dom'
 import {supabase} from '../lib/supabaseClient'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {useAuth} from '../context/AuthContext'
 import {createSetupProject} from '../lib/projectSetupV1'
 import {setupErrorMessage,setupNextStep,setupProjectScope} from '../lib/projectSetupStatus'
@@ -89,8 +89,8 @@ export default function ProjectSetupWizard(){
   <header className="setup-heading"><div><span className="setup-eyebrow">{ar?'إعداد المشروع':'Project setup'}</span><h1>{ar?'جهّز مشروعك بخطوات بسيطة':'Set up your project, one step at a time'}</h1><p>{ar?'اختر المشروع، ثم أكمل المطلوب أدناه.':'Select a project, then complete the next task below.'}</p></div><button className="btn" disabled={busy||saving||!org} onClick={()=>reload(projectId)}>{busy?(ar?'جارٍ التحقق…':'Checking…'):(ar?'تحديث':'Refresh')}</button></header>
   {!org?<div className="setup-empty"><h2>{ar?'اختر شركة الصيانة أولاً':'Select a maintenance company first'}</h2><p>{ar?'استخدم اختيار الشركة أعلى النظام لعرض مشاريعها.':'Use the company selector in the top bar to see its projects.'}</p></div>:<>
    <div className="setup-context"><div><span>{ar?'شركة الصيانة':'Maintenance company'}</span><strong>{name(company||access?.organizations?.find(o=>(o.organization_id||o.id)===org))}</strong></div><label><span>{ar?'المشروع':'Project'}</span><select value={projectId} disabled={busy||saving||!projects.length} onChange={e=>{setCreating(false);reload(e.target.value)}}><option value="">{ar?'اختر مشروعاً':'Select a project'}</option>{projects.map(p=><option key={p.id} value={p.id}>{name(p)}</option>)}</select></label>{canCreate&&<button className="btn" disabled={busy||saving} onClick={()=>{setCreating(true);setStage(0)}}>{ar?'+ مشروع جديد':'+ New project'}</button>}</div>
-   {error&&<div className="alert error" role="alert"><strong>{ar?'تعذر تحميل الإعداد':'Setup could not be loaded'}</strong><p>{error}</p><button className="btn" disabled={busy} onClick={()=>reload(projectId)}>{ar?'إعادة المحاولة':'Retry'}</button></div>}
-   {warning&&<div className="setup-warning" role="status">{warning}</div>}
+   {error&&<div className="alert error" role="alert"><strong>{ar?'تعذر تحميل الإعداد':'Setup could not be loaded'}</strong><p><MessageText value={error}/></p><button className="btn" disabled={busy} onClick={()=>reload(projectId)}>{ar?'إعادة المحاولة':'Retry'}</button></div>}
+   {warning&&<div className="setup-warning" role="status"><MessageText value={warning} kind="warning"/></div>}
    {!error&&<div className="setup-layout" aria-busy={busy}>
     <nav className="setup-stages" aria-label={ar?'مراحل الإعداد':'Setup stages'}>{labels.map((label,i)=><button key={label} className={stage===i?'active':''} aria-current={stage===i?'step':undefined} onClick={()=>{setStage(i);setCreating(false)}}><span className="setup-stage-number">{i+1}</span><span><strong>{label}</strong><small>{hints[i]}</small></span></button>)}</nav>
     <main className="setup-content"><div className="setup-section-heading"><span>{ar?'الخطوة':'Step'} {stage+1} / 3</span><h2>{labels[stage]}</h2></div>

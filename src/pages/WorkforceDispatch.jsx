@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadWorkforce,scheduleWork,cancelWork,completeWork} from '../lib/workforce'
 
 const iso=d=>d.toISOString().slice(0,10)
@@ -28,7 +28,7 @@ export default function WorkforceDispatch(){
    setData(x)
    if(!form.task_id&&x.unscheduled?.[0])setForm(v=>({...v,task_type:x.unscheduled[0].task_type,task_id:x.unscheduled[0].id}))
    if(!form.technician_id&&x.technicians?.[0])setForm(v=>({...v,technician_id:x.technicians[0].id}))
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
  useEffect(()=>{load()},[])
@@ -50,7 +50,7 @@ export default function WorkforceDispatch(){
    await scheduleWork(form)
    setForm(v=>({...v,task_id:'',task_type:'',notes:''}))
    await load()
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -63,7 +63,7 @@ export default function WorkforceDispatch(){
    <button className="btn secondary" onClick={load} disabled={busy}>{t('workforceRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
 
   <div className="facility-panel">
    <div className="form-grid">
@@ -104,8 +104,8 @@ export default function WorkforceDispatch(){
      <td>{new Date(s.scheduled_start).toLocaleString()}</td><td>{new Date(s.scheduled_end).toLocaleString()}</td>
      <td>{s.full_name||s.email}</td><td><Link to={taskLink(s)}>{s.reference} — {s.title}</Link></td>
      <td>{s.task_type==='work_order'?t('workforceWO'):t('workforcePPM')}</td>
-     <td><button className="btn xs secondary" onClick={async()=>{try{await completeWork(s.id);await load()}catch(e){setError(e.message)}}}>{t('workforceComplete')}</button>
-      <button className="btn xs danger-soft" onClick={async()=>{const r=prompt(t('workforceCancel'));if(r){try{await cancelWork(s.id,r);await load()}catch(e){setError(e.message)}}}}>{t('workforceCancel')}</button></td>
+     <td><button className="btn xs secondary" onClick={async()=>{try{await completeWork(s.id);await load()}catch(e){setError(e)}}}>{t('workforceComplete')}</button>
+      <button className="btn xs danger-soft" onClick={async()=>{const r=prompt(t('workforceCancel'));if(r){try{await cancelWork(s.id,r);await load()}catch(e){setError(e)}}}}>{t('workforceCancel')}</button></td>
     </tr>)}</tbody>
    </table></div>}
   </div>

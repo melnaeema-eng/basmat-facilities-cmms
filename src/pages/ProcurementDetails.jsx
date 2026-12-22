@@ -9,7 +9,7 @@ export default function ProcurementDetails(){
  const {kind,id}=useParams(),navigate=useNavigate(),{can,user}=useAuth(),{t,lang}=useLanguage()
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
  const [line,setLine]=useState({part_id:'',quantity:'',notes:''}),[reason,setReason]=useState(''),[supplier,setSupplier]=useState(''),[currency,setCurrency]=useState('SAR'),[numberMode,setNumberMode]=useState('automatic'),[number,setNumber]=useState(''),[prices,setPrices]=useState({})
- const load=async()=>{setError('');try{setData(await loadProcurement())}catch(e){setError(e.message)}}
+ const load=async()=>{setError('');try{setData(await loadProcurement())}catch(e){setError(e)}}
  useEffect(()=>{load()},[kind,id])
  const row=(kind==='requisition'?data?.requisitions:data?.orders)?.find(x=>x.id===id)
  const manager=row&&can('procurement.manage',row.organization_id),approver=row&&can('procurement.approve',row.organization_id)
@@ -32,7 +32,7 @@ export default function ProcurementDetails(){
    await load();setSuccess(t('saved'))
    if(command==='receive')setReceiptState(emptyReceipt)
    if(command==='add_line')setLine({part_id:'',quantity:'',notes:''})
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  const button=(command,enabled,payload={},target=kind,primary=false)=>enabled?<button type="button" disabled={busy} className={'btn '+(primary?'primary':'secondary')} onClick={()=>run(command,payload,target)}>{t(command)}</button>:null
  const submitLine=e=>{e.preventDefault();run('add_line',line)}

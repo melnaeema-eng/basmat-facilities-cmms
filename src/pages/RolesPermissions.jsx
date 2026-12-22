@@ -1,3 +1,4 @@
+import {MessageText} from '../i18n/LanguageContext'
 import CompanyField from '../components/CompanyField'
 import {useEffect,useState} from 'react'
 import {supabase} from '../lib/supabaseClient'
@@ -42,7 +43,7 @@ export default function RolesPermissions(){
   setBusy(true);setError('')
   const {data:d,error:e}=await supabase.rpc('bf_acl_admin_matrix',{p_org:org})
   setBusy(false)
-  if(e){setError(e.message);return}
+  if(e){setError(e);return}
   if(d?.error){setError(d.error);return}
   setData({...d,roles:(d?.roles||[]).map(r=>r.role_code==='org_admin'?{...r,role_name_ar:'أدمن الشركة',role_name_en:'Company admin'}:r)})
   const admin=await supabase.rpc('bf_company_admin_access',{p_org:org});if(!admin.error)setAdminAccess(admin.data||{can_manage:false,roles:[]})
@@ -63,7 +64,7 @@ export default function RolesPermissions(){
    p_org:org,p_user:userId,p_role:roleId,p_enabled:enabled
   })
   setBusy(false)
-  if(e){setError(e.message);return}
+  if(e){setError(e);return}
   await load()
  }
 
@@ -74,7 +75,7 @@ export default function RolesPermissions(){
    p_site:null,p_discipline:null,p_enabled:enabled
   })
   setBusy(false)
-  if(e){setError(e.message);return}
+  if(e){setError(e);return}
   await load()
  }
 
@@ -84,13 +85,13 @@ export default function RolesPermissions(){
    p_role:roleId,p_permission:key,p_allowed:allowed
   })
   setBusy(false)
-  if(e){setError(e.message);return}
+  if(e){setError(e);return}
   await load()
  }
 
  async function createRole(e){e.preventDefault();if(!adminAccess.can_manage)return;setBusy(true);setError('')
   const {error}=await supabase.rpc('bf_company_create_role',{p_org:org,p_name_ar:newRole.ar.trim(),p_name_en:newRole.en.trim()})
-  setBusy(false);if(error){setError(error.message);return}setNewRole({ar:'',en:''});await load()
+  setBusy(false);if(error){setError(error);return}setNewRole({ar:'',en:''});await load()
  }
  const canAssign=role=>access?.super_admin||adminAccess.roles.some(r=>r.id===role.id)
  const canEditPermission=(role,permission)=>!!access?.super_admin||(adminAccess.can_manage&&role.organization_id===org&&!role.is_system&&canAssign(role)&&permission.organization_allowed&&!['users.manage','roles.manage','access.manage','security.manage','organizations.manage','organization.manage','enterprise-access.manage','*'].includes(permission.permission_key)&&!permission.permission_key.startsWith('platform.'))
@@ -106,7 +107,7 @@ export default function RolesPermissions(){
    <button onClick={load} disabled={busy}>تحديث</button>
   </div>
 
-  {error&&<div className="bafm-error">{error}</div>}
+  {error&&<div className="bafm-error"><MessageText value={error}/></div>}
   {busy&&<p>جاري التحميل...</p>}
 
   {adminAccess.can_manage&&<form className="form-grid" onSubmit={createRole} style={{marginTop:20}}><h2 className="span-2">دور مخصص للشركة | Company role</h2><label>اسم الدور بالعربية<input required minLength={2} maxLength={100} value={newRole.ar} onChange={e=>setNewRole({...newRole,ar:e.target.value})}/></label><label>Role name in English<input required minLength={2} maxLength={100} value={newRole.en} onChange={e=>setNewRole({...newRole,en:e.target.value})}/></label><button className="btn primary" disabled={busy}>إنشاء دور وتحديد صلاحياته | Create role</button></form>}

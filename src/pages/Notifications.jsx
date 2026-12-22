@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadNotifications,setNotificationRead,markAllNotificationsRead,notificationRefreshEvent} from '../lib/notifications'
 import {notificationLabel,notificationInstruction,notificationUrl,notificationBody} from '../lib/notificationPresentation'
 
@@ -12,7 +12,7 @@ export default function Notifications(){
  const load=async(nextUnread=unreadOnly,nextPage=page)=>{
   setBusy(true);setError('')
   try{setData(await loadNotifications(nextUnread,100,nextPage*100))}
-  catch(e){setError(e.message)}finally{setBusy(false)}
+  catch(e){setError(e)}finally{setBusy(false)}
  }
  useEffect(()=>{
   const update=()=>{if(document.visibilityState!=='hidden')load(unreadOnly,page)}
@@ -25,12 +25,12 @@ export default function Notifications(){
  const toggle=async item=>{
   setBusy(true);setError('')
   try{await setNotificationRead(item.notification_key,!item.is_read);await load(unreadOnly,page)}
-  catch(e){setError(e.message)}finally{setBusy(false)}
+  catch(e){setError(e)}finally{setBusy(false)}
  }
  const markAll=async()=>{
   setBusy(true);setError('')
   try{await markAllNotificationsRead();await load(unreadOnly,0);setPage(0)}
-  catch(e){setError(e.message)}finally{setBusy(false)}
+  catch(e){setError(e)}finally{setBusy(false)}
  }
  return <section className="facility-module">
   <div className="page-head">
@@ -40,7 +40,7 @@ export default function Notifications(){
     <button className="btn primary" disabled={busy||!data.unread} onClick={markAll}>{t('notificationMarkAll')}</button>
    </div>
   </div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="facility-panel">
    <div className="row-actions">
     <button className={'btn '+(!unreadOnly?'primary':'secondary')} onClick={()=>changeUnread(false)}>{t('notificationAll')} ({data.total})</button>
@@ -57,7 +57,7 @@ export default function Notifications(){
      <span><strong>{t(severities[item.severity]||'notificationNormal')}</strong>{item.is_read?' ✓':''}</span>
     </div>
     {notificationInstruction(item,lang)&&<p>{notificationInstruction(item,lang)}</p>}
-    {notificationBody(item)&&<p>{notificationBody(item)}</p>}
+    {notificationBody(item,lang)&&<p>{notificationBody(item,lang)}</p>}
     <div className="row-actions">
      <button className="btn secondary" type="button" disabled={busy} onClick={()=>toggle(item)}>{item.is_read?t('notificationMarkUnread'):t('notificationMarkRead')}</button>
      <Link className="btn primary" to={notificationUrl(item)} onClick={()=>{if(!item.is_read)setNotificationRead(item.notification_key,true).catch(()=>{})}}>{t('notificationOpen')}</Link>

@@ -1,7 +1,7 @@
 import {Link} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadSupplierPerformance,evaluateSupplier} from '../lib/supplierPerformance'
 
 const iso=d=>d.toISOString().slice(0,10)
@@ -23,7 +23,7 @@ export default function SupplierPerformance(){
    const x=await loadSupplierPerformance({from,to})
    setData(x)
    if(!form.supplier_id&&x.rows?.[0])setForm(v=>({...v,supplier_id:x.rows[0].id}))
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
  useEffect(()=>{load()},[])
@@ -34,7 +34,7 @@ export default function SupplierPerformance(){
    await evaluateSupplier(form)
    setForm(v=>({...v,notes:''}))
    await load()
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -47,7 +47,7 @@ export default function SupplierPerformance(){
    <button className="btn secondary" onClick={load} disabled={busy}>{t('supplierPerformanceRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
 
   <div className="facility-panel">
    <div className="form-grid">

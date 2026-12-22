@@ -2,7 +2,7 @@ import {loadOwnerIdentity} from '../lib/ownerIdentity'
 import {ownerLogoSource} from '../lib/ownerLogo'
 import {useSearchParams} from 'react-router-dom'
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadDocuments,generateDocument,voidDocument} from '../lib/documents'
 import {supabase} from '../lib/supabaseClient'
 
@@ -29,12 +29,12 @@ export default function Documents(){
  const sourceEntity=searchParams.get('entity'),approvalId=searchParams.get('approval')
  const [data,setData]=useState({documents:[],eligible:[]}),[type,setType]=useState('technical_report')
  const [entity,setEntity]=useState(''),[title,setTitle]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[msg,setMsg]=useState('')
- const load=async()=>{setBusy(true);setError('');try{const documents=[],eligible=[];for(let offset=0;;offset+=200){const page=await loadDocuments({document_type:null,limit:200,offset});documents.push(...(page.documents||[]));eligible.push(...(page.eligible||[]));if((page.documents||[]).length<200)break}setData({documents,eligible:[...new Map(eligible.map(e=>[e.document_type+e.entity_type+e.entity_id,e])).values()]})}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{setBusy(true);setError('');try{const documents=[],eligible=[];for(let offset=0;;offset+=200){const page=await loadDocuments({document_type:null,limit:200,offset});documents.push(...(page.documents||[]));eligible.push(...(page.eligible||[]));if((page.documents||[]).length<200)break}setData({documents,eligible:[...new Map(eligible.map(e=>[e.document_type+e.entity_type+e.entity_id,e])).values()]})}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load()},[])
  const visibleDocuments=(data.documents||[]).filter(d=>!sourceEntity||d.entity_id===sourceEntity||d.entity_id===approvalId)
  const eligible=(data.eligible||[]).filter(x=>x.document_type===type&&(!sourceEntity||x.entity_id===sourceEntity||x.entity_id===approvalId))
- const create=async e=>{e.preventDefault();const x=eligible.find(v=>v.entity_id===entity);if(!x)return;setBusy(true);setError('');setMsg('');try{await generateDocument(type,x.entity_type,x.entity_id,title);setEntity('');setTitle('');setMsg(t('documentCreated'));await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
- const voidIt=async d=>{const reason=prompt(t('documentVoidReason'));if(!reason)return;setBusy(true);setError('');try{await voidDocument(d.id,reason);setMsg(t('documentVoided'));await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const create=async e=>{e.preventDefault();const x=eligible.find(v=>v.entity_id===entity);if(!x)return;setBusy(true);setError('');setMsg('');try{await generateDocument(type,x.entity_type,x.entity_id,title);setEntity('');setTitle('');setMsg(t('documentCreated'));await load()}catch(e){setError(e)}finally{setBusy(false)}}
+ const voidIt=async d=>{const reason=prompt(t('documentVoidReason'));if(!reason)return;setBusy(true);setError('');try{await voidDocument(d.id,reason);setMsg(t('documentVoided'));await load()}catch(e){setError(e)}finally{setBusy(false)}}
 
  const printDoc=async d=>{
   const w=window.open('','_blank');if(!w){setError(lang==='ar'?'اسمح بالنوافذ المنبثقة لهذا الموقع، ثم حاول الطباعة مرة أخرى.':'Allow pop-ups for this site, then try printing again.');return}
@@ -63,7 +63,7 @@ export default function Documents(){
 
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('documentCenter')}</h1><p className="muted">{t('documentImmutable')}</p></div><button className="btn secondary" onClick={load} disabled={busy}>{t('documentRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}{msg&&<div className="facility-panel">{msg}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}{msg&&<div className="facility-panel"><MessageText value={msg} kind="success"/></div>}
   <form className="facility-panel" onSubmit={create}>
    <h2>{t('documentGenerate')}</h2>
    <div className="form-grid">

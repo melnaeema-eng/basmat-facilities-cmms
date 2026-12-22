@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadPlanning} from '../lib/planning'
 
 const iso=d=>d.toISOString().slice(0,10)
@@ -14,7 +14,7 @@ export default function PlanningCalendar(){
  const load=async()=>{
   setBusy(true);setError('')
   try{setData(await loadPlanning({from,to,source}))}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
   finally{setBusy(false)}
  }
  useEffect(()=>{load()},[])
@@ -44,7 +44,7 @@ export default function PlanningCalendar(){
    <button className="btn secondary" onClick={load} disabled={busy}>{t('planningRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
 
   <div className="facility-panel">
    <div className="form-grid">

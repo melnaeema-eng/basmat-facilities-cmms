@@ -15,7 +15,7 @@ export default function Inventory(){
  const {can}=useAuth(),{t,lang}=useLanguage(),navigate=useNavigate()
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
  const [tab,setTab]=useState('parts'),[form,setForm]=useState(blankPart),[open,setOpen]=useState(false),[mode,setMode]=useState('create'),[query,setQuery]=useState(''),[org,setOrg]=useState('')
- const load=async()=>{setError('');try{setData(await loadInventory())}catch(e){setError(e.message)}}
+ const load=async()=>{setError('');try{setData(await loadInventory())}catch(e){setError(e)}}
  useEffect(()=>{load()},[])
  const name=x=>lang==='ar'?x?.name_ar||x?.name_en||x?.name:x?.name_en||x?.name_ar||x?.name
  const opts=(rows,label)=>[{value:'',label:t('select')},...(rows||[]).map(x=>({value:x.id,label:label(x)}))]
@@ -38,7 +38,7 @@ export default function Inventory(){
    const id=await inventoryAction(kind,null,mode,form)
    setOpen(false);await load();setSuccess(t('saved'))
    if(kind==='request')navigate('/inventory/request/'+id)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  const canManage=can('inventory.manage',org||null)
  const canRequest=can('inventory.request',org||null)

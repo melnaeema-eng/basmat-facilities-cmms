@@ -3,7 +3,7 @@ import {adoptReferenceCompany} from '../lib/adoptReferenceCompany'
 import {useEffect,useMemo,useState} from 'react'
 import {useNavigate} from 'react-router-dom'
 import {supabase} from '../lib/supabaseClient'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {useAuth} from '../context/AuthContext'
 
 const label=(x,lang)=>lang==='ar'?(x?.name_ar||x?.name_en||x?.name||x?.code):(x?.name_en||x?.name_ar||x?.name||x?.code)
@@ -54,7 +54,7 @@ export default function FacilitiesReferenceLibrary(){
     return (data?.projects||[]).map(p=>({...p,organization_id:p.organization_id||org.id}))
    }))
    setProjects(projectBatches.flat())
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
  }
 
  useEffect(()=>{load()},[])
@@ -107,7 +107,7 @@ export default function FacilitiesReferenceLibrary(){
    setSuccess(ar?'تم حفظ السجل في المكتبة.':'Reference saved.')
    setEditorOpen(false);setForm(blank)
    await load()
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  const setStatus=async x=>{
@@ -121,7 +121,7 @@ export default function FacilitiesReferenceLibrary(){
    setSelected(null)
    setSuccess(next==='archived'?(ar?'تمت الأرشفة.':'Archived.'):(ar?'تمت إعادة التفعيل.':'Reactivated.'))
    await load()
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  const adoptOwner=async x=>{
@@ -142,7 +142,7 @@ export default function FacilitiesReferenceLibrary(){
    if(error)throw error
    setSuccess(ar?'تم اعتماد الجهة كمنظمة تشغيلية.':'Owner adopted as an operational organization.')
    setTimeout(()=>navigate('/maintenance-companies'),450)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  const useCompany=async company=>{
@@ -155,7 +155,7 @@ export default function FacilitiesReferenceLibrary(){
    setSuccess(result.existing?(ar?'شركة الصيانة موجودة بالفعل في قائمة الجهات.':'This maintenance company is already in the organization list.'):(ar?'تمت إضافة شركة الصيانة إلى الجهات وقائمة اختيار الشركة.':'Maintenance company added to organizations and the company selector.'))
   }catch(e){
    const messages={OWNER_PROVIDER_CONFLICT:ar?'هذه الجهة مسجلة كمالك ولا يمكن اعتمادها كشركة صيانة.':'This entity is registered as an owner and cannot be used as a maintenance company.',REFERENCE_ORGANIZATION_INACTIVE:ar?'سجل الشركة موجود لكنه غير نشط؛ راجعه من إدارة الجهات.':'The company record exists but is inactive. Review it in organization management.',REFERENCE_COMPANY_AMBIGUOUS:ar?'توجد سجلات متشابهة؛ راجع إدارة الجهات قبل الإضافة.':'Multiple matching records exist. Review organization management before adding.'}
-   setError(messages[e.message]||e.message)
+   setError(messages[e.message]||e)
   }finally{setBusy(false)}
  }
 
@@ -173,7 +173,7 @@ export default function FacilitiesReferenceLibrary(){
    })
    if(error)throw error
    setSuccess(ar?'تم ربط شركة الصيانة بالمشروع.':'FM company linked to the project.')
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  const createSiteFromType=async x=>{
@@ -193,7 +193,7 @@ export default function FacilitiesReferenceLibrary(){
    if(error)throw error
    setSuccess(ar?'تم إنشاء الموقع وربطه بنوع المرفق.':'Site created and linked to the facility type.')
    setTimeout(()=>navigate('/sites'),450)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
 
  const addLabel=tab==='owners'?(ar?'إضافة مالك / جهة':'Add Owner'):
@@ -221,8 +221,8 @@ export default function FacilitiesReferenceLibrary(){
    </div>
   </div>
 
-  {error&&<div className="alert error">{error}</div>}
-  {success&&<div className="alert success">{success}</div>}
+  {error&&<div className="alert error"><MessageText value={error}/></div>}
+  {success&&<div className="alert success"><MessageText value={success} kind="success"/></div>}
 
   <div className="facility-panel">
    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:10}}>

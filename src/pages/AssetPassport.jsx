@@ -7,7 +7,7 @@ import QRCode from 'qrcode'
 import {supabase} from '../lib/supabaseClient'
 import {PUBLIC_ASSET_COLUMNS} from '../lib/facility'
 import {useAuth} from '../context/AuthContext'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadPassportLocation,passportLocationFields} from '../lib/passportLocation'
 
 const fmt=v=>v?new Date(v).toLocaleDateString(): '—'
@@ -88,7 +88,7 @@ export default function AssetPassport(){
      loadOwnerIdentity({organizationId:a.organization_id,clientId:a.client_id,siteId:a.site_id}).catch(()=>null)
     ])
     if(alive){setOwnerIdentity(ownerBrand);setAsset(a);setRelated({org,client,...locationRecords,category,wo,ppm,inspections,warranty})}
-   }catch(ex){if(alive)setError(ex.message||String(ex))}
+   }catch(ex){if(alive)setError(ex)}
    finally{if(alive)setLoading(false)}
   })()
   return()=>{alive=false}
@@ -101,7 +101,7 @@ export default function AssetPassport(){
  },[asset,related,lang])
 
  if(loading)return <section className="facility-module"><div className="facility-panel">{ar?'جاري التحميل...':'Loading...'}</div></section>
- if(error)return <section className="facility-module"><div className="facility-panel" style={{color:'#b42318'}}>{error}</div></section>
+ if(error)return <section className="facility-module"><div className="facility-panel" style={{color:'#b42318'}}><MessageText value={error}/></div></section>
 
  if(!id)return <section className="facility-module">
   <div className="page-head"><div><h1>{ar?'جوازات أصول المرافق':'Facility Asset Passports'}</h1><p>{ar?'اختر أصلاً لفتح جوازه التشغيلي والصياني الكامل.':'Select a facility asset to open its operational and maintenance passport.'}</p></div></div>

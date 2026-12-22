@@ -9,16 +9,16 @@ const blank={name_ar:'',name_en:'',code:'',description:'',parent_id:'',status:'a
 export default function AssetCategories(){
  const {can}=useAuth(),{t,lang}=useLanguage()
  const [data,setData]=useState(null),[org,setOrg]=useState(''),[search,setSearch]=useState(''),[error,setError]=useState(''),[success,setSuccess]=useState(''),[form,setForm]=useState(blank),[editing,setEditing]=useState(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false)
- const reload=async()=>{try{setError('');setData(await loadAll())}catch(e){setError(e.message)}}
+ const reload=async()=>{try{setError('');setData(await loadAll())}catch(e){setError(e)}}
  useEffect(()=>{reload()},[])
  const rows=useMemo(()=>data?.categories.filter(r=>(!org||r.organization_id===org)&&(!search||[r.name_ar,r.name_en,r.code].join(' ').toLowerCase().includes(search.toLowerCase())))||[],[data,org,search])
  const start=(row=null)=>{if(row)setOrg(row.organization_id);setEditing(row);setForm(row?{...blank,...row,parent_id:row.parent_id||''}:{...blank,code:''});setOpen(true)}
  const submit=async e=>{e.preventDefault();setBusy(true);setError('')
   try{const organization_id=editing?.organization_id||org;if(!can('assets.manage',organization_id))throw Error(t('noPermission'))
    await save('bf_asset_categories',{organization_id,name_ar:form.name_ar.trim(),name_en:form.name_en.trim(),parent_id:form.parent_id||null,description:form.description||null,status:form.status},editing?.id)
-   setOpen(false);await reload();setSuccess(t('saved'))}catch(e){setError(e.message)}finally{setBusy(false)}
+   setOpen(false);await reload();setSuccess(t('saved'))}catch(e){setError(e)}finally{setBusy(false)}
  }
- const change=async(row,status)=>{if(!confirm(t(status==='archived'?'confirmArchive':'confirmRestore')))return;try{await save('bf_asset_categories',{status},row.id);await reload();setSuccess(t('saved'))}catch(e){setError(e.message)}}
+ const change=async(row,status)=>{if(!confirm(t(status==='archived'?'confirmArchive':'confirmRestore')))return;try{await save('bf_asset_categories',{status},row.id);await reload();setSuccess(t('saved'))}catch(e){setError(e)}}
  const cols=[{key:'code',label:t('code')},{key:'name',label:t('name'),render:r=>display(r,lang)},{key:'parent',label:t('parent'),render:r=>display(data.categories.find(x=>x.id===r.parent_id),lang)},{key:'status',label:t('status'),render:r=><Status value={r.status}/>},{key:'actions',label:t('actions'),render:r=>can('assets.manage',r.organization_id)&&<div className="row-actions"><button className="btn xs secondary" onClick={()=>start(r)}>{t('edit')}</button><button className="btn xs danger-soft" onClick={()=>change(r,r.status==='archived'?'active':'archived')}>{t(r.status==='archived'?'restore':'archive')}</button></div>}]
  return <section className="facility-module">
   <div className="page-head"><h1>{t('categories')}</h1><div className="row-actions"><button className="btn secondary" onClick={reload}>{t('refresh')}</button>{can('assets.manage',org||null)&&<button className="btn primary" disabled={!org} onClick={()=>start()}>{t('add')}</button>}</div></div>

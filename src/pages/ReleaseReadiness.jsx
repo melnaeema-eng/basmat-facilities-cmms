@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadReleaseReadiness} from '../lib/releaseReadiness'
 
 function stateText(status,lang){
@@ -14,7 +14,7 @@ export default function ReleaseReadiness(){
  const {t,lang}=useLanguage()
  const [data,setData]=useState({checks:[],summary:{},release_manifest:{},uat_checklist:[],deployment_steps:[]})
  const [busy,setBusy]=useState(false),[error,setError]=useState('')
- const load=async()=>{setBusy(true);setError('');try{setData(await loadReleaseReadiness())}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{setBusy(true);setError('');try{setData(await loadReleaseReadiness())}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load()},[])
  const s=data.summary||{}
  const total=(Number(s.pass)||0)+(Number(s.fail)||0)
@@ -24,7 +24,7 @@ export default function ReleaseReadiness(){
    <div><h1>{t('releaseReadinessTitle')}</h1><p className="muted">{lang==='ar'?'آخر فحص قبل اعتماد النسخة الإنتاجية':'Final check before production acceptance'}</p></div>
    <button className="btn secondary" onClick={load} disabled={busy}>{busy?'…':t('relRefresh')}</button>
   </div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="facility-panel security-hero">
    <div><span className="security-kicker">{lang==='ar'?'جاهزية الإصدار':'Release readiness'}</span><strong className="security-score">{score}%</strong></div>
    <div className="security-mini-grid"><div><span>{t('relPass')}</span><strong>{s.pass??0}</strong></div><div><span>{t('relFail')}</span><strong>{s.fail??0}</strong></div></div>

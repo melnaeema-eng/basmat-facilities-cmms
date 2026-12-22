@@ -33,7 +33,7 @@ export default function ProcurementCatalogPart({ organizations, selectedCompany,
       setSuccess(L('الصنف متاح الآن للاختيار في طلبات قطع الغيار.', 'The item is now available to select in spare parts requests.'))
       await onSave()
     } catch (failure) {
-      setError(failure.message)
+      setError(failure)
     } finally {
       setBusy(false)
     }

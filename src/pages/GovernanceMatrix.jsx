@@ -1,18 +1,18 @@
 import {useEffect,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadGovernance,repairGovernanceViews} from '../lib/governance'
 
 export default function GovernanceMatrix(){
  const {t}=useLanguage()
  const [data,setData]=useState({roles:[],permission_anomalies:[],scope_anomalies:[],summary:{}})
  const [busy,setBusy]=useState(false),[error,setError]=useState('')
- const load=async()=>{setBusy(true);setError('');try{setData(await loadGovernance())}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{setBusy(true);setError('');try{setData(await loadGovernance())}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load()},[])
- const repair=async()=>{setBusy(true);setError('');try{await repairGovernanceViews();await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const repair=async()=>{setBusy(true);setError('');try{await repairGovernanceViews();await load()}catch(e){setError(e)}finally{setBusy(false)}}
  const s=data.summary||{}
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('governanceTitle')}</h1><p className="muted">Owner → Contractor → Project → Supervisor → Technician / Worker</p></div><div className="form-actions"><button className="btn secondary" onClick={load}>{t('govRefresh')}</button><button className="btn primary" onClick={repair}>{t('govRepair')}</button></div></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="security-mini-grid">
    <div><span>{t('govRoles')}</span><strong>{s.roles||0}</strong></div>
    <div><span>{t('govPermissions')}</span><strong>{s.permissions||0}</strong></div>

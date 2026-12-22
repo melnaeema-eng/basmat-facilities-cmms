@@ -30,7 +30,7 @@ export default function MedicalOemProcedure({organizationId,onSave,onCancel,busy
     if(projects.error)throw projects.error
     const manageable=new Set((library.data?.project_capabilities||[]).filter(p=>p.can_manage).map(p=>p.project_id))
     if(active)setCatalog({items:library.data?.items||[],projects:(projects.data||[]).filter(p=>manageable.has(p.id))})
-   }catch(e){if(active)setError(e.message)}
+   }catch(e){if(active)setError(e)}
   }
   if(organizationId)load()
   return()=>{active=false}
@@ -49,7 +49,7 @@ export default function MedicalOemProcedure({organizationId,onSave,onCancel,busy
    const {data,error:importError}=await supabase.rpc('bamm_v2_import_project_template',{p_project:form.project_id,p_template:templateId})
    if(importError)throw importError
    onSave(data.id)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  async function submit(e){
   e.preventDefault()
@@ -58,7 +58,7 @@ export default function MedicalOemProcedure({organizationId,onSave,onCancel,busy
   try{
    const result=await medicalOemAction('create',{p_data:{...form,source_kind:'url',frequency_basis:'calendar'}})
    onSave(result.procedure_id)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
  return <form className="facility-form" onSubmit={submit}>
   <Notice error={error}/>

@@ -1,6 +1,6 @@
 import CompanyField from '../components/CompanyField'
 import {useEffect,useMemo,useState} from 'react'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {supabase} from '../lib/supabaseClient'
 import AutoQr from '../components/AutoQr'
 import {loadSoftFmDashboard,seedSoftFmTemplates,createSoftFmTask,softFmAction} from '../lib/softFm'
@@ -22,7 +22,7 @@ export default function SoftFmOperations(){
   supabase.rpc('bf4_staff_directory')
  ]).then(rs=>{const x={orgs:rs[0].data||[],clients:rs[1].data||[],projects:rs[2].data||[],sites:rs[3].data||[],teams:rs[4].data||[],users:rs[5].data||[]};setDir(x);if(x.orgs[0])setOrg(x.orgs[0].id)})},[])
 
- const load=async()=>{if(!org)return;setBusy(true);setError('');try{setData(await loadSoftFmDashboard(org,date))}catch(e){setError(e.message)}finally{setBusy(false)}}
+ const load=async()=>{if(!org)return;setBusy(true);setError('');try{setData(await loadSoftFmDashboard(org,date))}catch(e){setError(e)}finally{setBusy(false)}}
  useEffect(()=>{load()},[org,date])
 
  const clients=useMemo(()=>dir.clients.filter(x=>x.organization_id===org),[dir.clients,org])
@@ -33,17 +33,17 @@ export default function SoftFmOperations(){
 
  const submit=async e=>{e.preventDefault();setBusy(true);setError('');try{
   await createSoftFmTask({...form,organization_id:org});setForm(v=>({...v,title:'',description:'',due_at:'',assigned_user_id:''}));await load()
- }catch(e){setError(e.message)}finally{setBusy(false)}}
- const act=async(id,action)=>{const note=action==='complete'?window.prompt('Completion note / ملاحظة الإكمال','')||'':'';setBusy(true);setError('');try{await softFmAction(id,action,note);await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
+ }catch(e){setError(e)}finally{setBusy(false)}}
+ const act=async(id,action)=>{const note=action==='complete'?window.prompt('Completion note / ملاحظة الإكمال','')||'':'';setBusy(true);setError('');try{await softFmAction(id,action,note);await load()}catch(e){setError(e)}finally{setBusy(false)}}
  const s=data.summary||{}
 
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('softFmTitle')}</h1><p className="muted">Cleaning · Security · Landscape · Pest Control · Waste</p></div><button className="btn secondary" onClick={load}>{t('sfRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
   <div className="facility-panel"><div className="form-grid">
    <CompanyField>{t('sfOrg')}<select value={org} onChange={e=>setOrg(e.target.value)}>{dir.orgs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></CompanyField>
    <label>{t('sfDate')}<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
-  </div><button className="btn secondary" onClick={()=>{setBusy(true);seedSoftFmTemplates(org).then(load).catch(e=>setError(e.message)).finally(()=>setBusy(false))}}>{t('sfSeed')}</button></div>
+  </div><button className="btn secondary" onClick={()=>{setBusy(true);seedSoftFmTemplates(org).then(load).catch(e=>setError(e)).finally(()=>setBusy(false))}}>{t('sfSeed')}</button></div>
 
   <div className="security-mini-grid">
    <div><span>{t('sfTotal')}</span><strong>{s.total||0}</strong></div><div><span>{t('sfOpen')}</span><strong>{s.open||0}</strong></div>

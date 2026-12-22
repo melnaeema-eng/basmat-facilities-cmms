@@ -31,7 +31,7 @@ export default function WorkOrderSpareParts({ workOrder }) {
   useEffect(() => {
     let current = true
     load().then(result => { if (current) setData(result) }).catch(result => {
-      if (current && result.code !== '42501') setError(result.message)
+      if (current && result.code !== '42501') setError(result)
     })
     return () => { current = false }
   }, [load])
@@ -62,7 +62,7 @@ export default function WorkOrderSpareParts({ workOrder }) {
     } catch (failure) {
       setError(failure.message === 'Requested parts are available in stock'
         ? L('الكمية المطلوبة متوفرة. تابع الحجز والصرف من المستودع.', 'The requested quantity is available. Continue with stock reservation and issue.')
-        : failure.message)
+        : failure)
     } finally {
       setBusy(false)
     }

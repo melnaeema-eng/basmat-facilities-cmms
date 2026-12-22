@@ -19,9 +19,9 @@ export default function AssetDetails(){
    const c=await supabase.rpc('bf3_asset_cost',{p_id:id})
    if(!c.error)setCost(c.data)
   }
- }catch(e){setError(e.message)}}
+ }catch(e){setError(e)}}
  useEffect(()=>{reload()},[id])
- useEffect(()=>{QRCode.toDataURL(url,{width:320,margin:2,errorCorrectionLevel:'M'}).then(setQr).catch(e=>setError(e.message))},[url])
+ useEffect(()=>{QRCode.toDataURL(url,{width:320,margin:2,errorCorrectionLevel:'M'}).then(setQr).catch(e=>setError(e))},[url])
  const row=(label,value)=><div className="detail-row"><span>{t(label)}</span><strong>{value??'—'}</strong></div>
  const date=value=>value?new Intl.DateTimeFormat(lang==='ar'?'ar-SA':'en-GB',{dateStyle:'medium'}).format(new Date(value)):'—'
  const download=()=>{if(!qr)return;const a=document.createElement('a');a.href=qr;a.download='BF-'+asset.asset_tag+'.png';a.click()}
@@ -51,7 +51,7 @@ export default function AssetDetails(){
   <Notice error={error} success={success}/>
   <div className="detail-grid"><div className="facility-panel"><h3>{t('assetDetails')}</h3><Status value={asset.status}/><div className="details-list">{info.map(([key,value])=><div key={key}>{row(key,value)}</div>)}</div></div>
    <div className="detail-side">
-    <div className="facility-panel qr-card"><h3>{t('qr')}</h3>{qr&&<img src={qr} alt={t('qr')+' '+asset.asset_tag}/>}<p>{asset.asset_tag}</p><div className="row-actions"><button className="btn secondary" onClick={download}>{t('download')}</button><button className="btn secondary" onClick={print}>{t('print')}</button><button className="btn secondary" onClick={()=>navigator.clipboard?.writeText(url).then(()=>setSuccess(t('copy'))).catch(e=>setError(e.message))}>{t('copy')}</button></div></div>
+    <div className="facility-panel qr-card"><h3>{t('qr')}</h3>{qr&&<img src={qr} alt={t('qr')+' '+asset.asset_tag}/>}<p>{asset.asset_tag}</p><div className="row-actions"><button className="btn secondary" onClick={download}>{t('download')}</button><button className="btn secondary" onClick={print}>{t('print')}</button><button className="btn secondary" onClick={()=>navigator.clipboard?.writeText(url).then(()=>setSuccess(t('copy'))).catch(e=>setError(e))}>{t('copy')}</button></div></div>
     <div className="facility-panel"><h3>{t('history')}</h3>{events.length===0?<p>{t('noData')}</p>:<div className="event-list">{events.map(e=><div key={e.id} className="event-item"><strong>{t(e.action)}</strong><small>{date(e.created_at)} · {e.actor_id||'System'}</small><span>{e.details?.asset_tag}</span></div>)}</div>}</div>
    </div>
   </div>

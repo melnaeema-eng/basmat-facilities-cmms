@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Link,useNavigate,useSearchParams} from 'react-router-dom'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {readCycle,cycleRpc,migrationMissing} from '../lib/maintenanceCycle'
 import {CycleField,CycleError,CycleSetupNotice,CycleStatus,useCycleLanguage} from '../components/CycleFields'
 import '../cycle.css'
@@ -23,7 +23,7 @@ export default function MaintenanceCycle(){
  async function reportFault(e){e.preventDefault();await run(async()=>{await cycleRpc('bf44_report_fault',{p_project:project,p_asset:fault.asset_id,p_title:fault.title,p_description:fault.description,p_priority:fault.priority});setFault({asset_id:'',title:'',description:'',priority:'P3'});setTab('requests')})}
  if(missing)return <CycleSetupNotice/>
  return <section className="facility-module"><div className="workspace-page-heading"><span className="workspace-eyebrow">{L('من البلاغ إلى المستخلص','FROM REQUEST TO CERTIFIED STATEMENT')}</span><h1>{L('دورة الصيانة المتكاملة','Integrated maintenance cycle')}</h1><p>{L('أصل واحد · تصحيحية أو وقائية · أمر عمل واحد · قطع غيار · تقرير · اعتماد · شهادة إنجاز · مستخلص · إغلاق.','One asset · corrective or preventive · one work order · materials · report · acceptance · completion certificate · statement · closure.')}</p></div>
-  <CycleError error={error}/>{notice&&<div className="alert success" role="status">{notice}</div>}
+  <CycleError error={error}/>{notice&&<div className="alert success" role="status"><MessageText value={notice} kind="success"/></div>}
   <CycleAccessReadiness/>
   <div className="facility-panel filter-grid"><CycleField label={L('المشروع','Project')}><select value={project} onChange={e=>{setProject(e.target.value);setFault(f=>({...f,asset_id:''}))}}><option value="">{L('كل المشاريع المتاحة','All authorized projects')}</option>{data?.projects.map(p=><option key={p.id} value={p.id}>{p.name} · {p.owner} · {p.provider}</option>)}</select></CycleField><CycleField label={L('بحث في أوامر العمل','Find a work order')}><input value={query} onChange={e=>setQuery(e.target.value)}/></CycleField><button className="btn secondary" onClick={load} disabled={busy}>{L('تحديث','Refresh')}</button></div>
   {selected&&<div className="cycle-chain">{[selected.owner,selected.provider,selected.contract,selected.name].map((x,i)=><span key={i}>{x||'—'}</span>)}<CycleStatus value={selected.policy?.status||'draft'}/></div>}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { useLanguage } from '../i18n/LanguageContext'
+import { useLanguage,MessageText} from '../i18n/LanguageContext'
 
 export default function Login() {
   const { signIn, user } = useAuth()
@@ -20,7 +20,7 @@ export default function Login() {
     setBusy(true); setError('')
     try {
       const {error}=await signIn(form.email.trim(),form.password)
-      if(error)setError(error.message)
+      if(error)setError(error)
     } catch {setError(lang==='ar'?'تعذر الاتصال. حاول مجدداً.':'Connection failed. Please retry.')}
     finally {setBusy(false)}
   }
@@ -36,7 +36,7 @@ export default function Login() {
         <form onSubmit={submit} className="form-grid one">
           <label>{t('email')}<input type="email" autoComplete="username" required value={form.email} onChange={e=>setForm({...form,email:e.target.value})} /></label>
           <label>{t('password')}<input type="password" autoComplete="current-password" required value={form.password} onChange={e=>setForm({...form,password:e.target.value})} /></label>
-          {error && <div className="alert error">{error}</div>}
+          {error && <div className="alert error"><MessageText value={error}/></div>}
           <button className="btn primary" disabled={busy}>{busy ? t('signingIn') : t('signIn')}</button>
           <button type="button" className="btn secondary" onClick={()=>setLang(lang==='ar'?'en':'ar')}>{t('language')}</button>
         </form>

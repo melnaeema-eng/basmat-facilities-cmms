@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
-import {useLanguage} from '../i18n/LanguageContext'
+import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadBacklog,setBacklogOverride,clearBacklogOverride} from '../lib/backlog'
 
 export default function BacklogPriority(){
@@ -12,7 +12,7 @@ export default function BacklogPriority(){
  const load=async()=>{
   setBusy(true);setError('')
   try{setData(await loadBacklog())}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
   finally{setBusy(false)}
  }
  useEffect(()=>{load()},[])
@@ -29,7 +29,7 @@ export default function BacklogPriority(){
    await setBacklogOverride(form)
    setForm({task_type:'',task_id:'',override_score:'80',reason:'',valid_until:''})
    await load()
-  }catch(e){setError(e.message)}
+  }catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -37,7 +37,7 @@ export default function BacklogPriority(){
   const r=prompt(t('backlogReason'))
   if(!r)return
   try{setBusy(true);await clearBacklogOverride(x.task_type,x.id,r);await load()}
-  catch(e){setError(e.message)}
+  catch(e){setError(e)}
   finally{setBusy(false)}
  }
 
@@ -50,7 +50,7 @@ export default function BacklogPriority(){
    <button className="btn secondary" onClick={load} disabled={busy}>{t('backlogRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert">{error}</div>}
+  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
 
   <div className="stats-grid facility-stats">
    <div className="stat-card"><span>{t('backlogTotal')}</span><strong>{s.total||0}</strong></div>

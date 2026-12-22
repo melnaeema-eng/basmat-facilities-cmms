@@ -18,4 +18,12 @@ export function notificationUrl(item){
 }
 
 
-export function notificationBody(item){return item.kind==='workflow_action'?'':item.body}
+export function notificationBody(item,lang='en'){
+ if(item.kind==='workflow_action')return ''
+ if(['ppm_due','ppm_overdue'].includes(item.kind)){
+  const match=/^PPM due (\d{4}-\d{2}-\d{2})$/.exec(item.body||'')
+  if(match)return (lang==='ar'?'موعد الصيانة الوقائية: ':'Preventive maintenance due: ')+match[1]
+ }
+ // Descriptions, titles and reviewer comments are user content, not system labels.
+ return item.body
+}

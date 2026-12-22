@@ -28,10 +28,10 @@ export default function ManagementReports(){
     const next={organization_id:first,client_id:'',site_id:'',start_date:defaultStart(),end_date:today()}
     setFilters(next);setApplied(next);setBusy(true)
     reportQuery(next,'overview',200,0).then(data=>{if(active)setResult(data)})
-     .catch(e=>{if(active)setError(e.message)})
+     .catch(e=>{if(active)setError(e)})
      .finally(()=>{if(active)setBusy(false)})
    }else setError(t('reportNoPermission'))
-  }).catch(e=>{if(active)setError(e.message)})
+  }).catch(e=>{if(active)setError(e)})
   return()=>{active=false}
  },[])
  const org=filters.organization_id
@@ -49,9 +49,9 @@ export default function ManagementReports(){
   try{
    const data=await reportQuery(values,nextSection,200,nextPage*200)
    setResult(data);setSection(nextSection);setPage(nextPage)
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
- const apply=async e=>{e.preventDefault();try{valid();const next={...filters};setApplied(next);await fetchReport(section,0,next)}catch(e){setError(e.message)}}
+ const apply=async e=>{e.preventDefault();try{valid();const next={...filters};setApplied(next);await fetchReport(section,0,next)}catch(e){setError(e)}}
  const changeSection=next=>{setSection(next);setResult(null);if(applied)fetchReport(next,0)}
  const columns=useMemo(()=>section==='overview'?Object.keys(result?.totals||{}).filter(k=>k!=='report_limitations'):reportColumns[section]||[],[section,result])
  const displayCols=columns.filter(k=>section!=='materials'||result?.totals?.cost_available||!['unit_cost','actual_cost'].includes(k))
@@ -86,7 +86,7 @@ export default function ManagementReports(){
    const filename='Basmat-'+section+'-'+applied.start_date+'-'+applied.end_date
    if(kind==='xlsx')exportXlsx(prepareReportDisplay(report,exportedCols,lang),exportedCols,names,filename)
    else printReport(prepareReportDisplay(report,exportedCols,lang),exportedCols,names,title,lang,printWindow)
-  }catch(e){if(printWindow&&!printWindow.closed)printWindow.close();setError(e.message)}finally{setExporting(false)}
+  }catch(e){if(printWindow&&!printWindow.closed)printWindow.close();setError(e)}finally{setExporting(false)}
  }
  const totals=result?.totals||{}
  const cards=section==='overview'?[

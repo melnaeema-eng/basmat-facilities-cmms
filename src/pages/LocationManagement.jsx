@@ -11,7 +11,7 @@ export default function LocationManagement(){
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState('')
  const [org,setOrg]=useState(''),[client,setClient]=useState(''),[site,setSite]=useState('')
  const [level,setLevel]=useState('buildings'),[search,setSearch]=useState(''),[form,setForm]=useState(blank),[editing,setEditing]=useState(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false)
- const reload=async()=>{try{setError('');setData(await loadAll())}catch(e){setError(e.message)}}
+ const reload=async()=>{try{setError('');setData(await loadAll())}catch(e){setError(e)}}
  useEffect(()=>{reload()},[])
  const config=levels.find(l=>l.key===level)
  const sites=active(data?.sites).filter(s=>(!org||s.organization_id===org)&&(!client||s.client_id===client))
@@ -32,9 +32,9 @@ export default function LocationManagement(){
    const payload={organization_id:targetSite.organization_id,site_id:targetSite.id,[config.parent]:parent.id,name:form.name_en.trim(),name_ar:form.name_ar.trim(),name_en:form.name_en.trim(),description:form.description||null,status:form.status}
    if(level==='floors')payload.level_no=form.level_no===''?null:Number(form.level_no)
    await save(tables[level],payload,editing?.id);setOpen(false);await reload();setSuccess(t('saved'))
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+  }catch(e){setError(e)}finally{setBusy(false)}
  }
- const change=async(row,status)=>{if(!confirm(t(status==='archived'?'confirmArchive':'confirmRestore')))return;try{await save(tables[level],{status},row.id);await reload();setSuccess(t('saved'))}catch(e){setError(e.message)}}
+ const change=async(row,status)=>{if(!confirm(t(status==='archived'?'confirmArchive':'confirmRestore')))return;try{await save(tables[level],{status},row.id);await reload();setSuccess(t('saved'))}catch(e){setError(e)}}
  const cols=[{key:'code',label:t('code')},{key:'name',label:t('name'),render:r=>display(r,lang)},{key:'parent',label:t('parent'),render:r=>display(data[config.previous].find(x=>x.id===r[config.parent]),lang)},{key:'status',label:t('status'),render:r=><Status value={r.status}/>},{key:'actions',label:t('actions'),render:r=>can('locations.manage',r.organization_id)&&<div className="row-actions"><button className="btn xs secondary" onClick={()=>start(r)}>{t('edit')}</button><button className="btn xs danger-soft" onClick={()=>change(r,r.status==='archived'?'active':'archived')}>{t(r.status==='archived'?'restore':'archive')}</button></div>}]
  return <section className="facility-module">
   <div className="page-head"><h1>{t('locations')}</h1><div className="row-actions"><button className="btn secondary" onClick={reload}>{t('refresh')}</button>{can('locations.manage',org||null)&&<button className="btn primary" disabled={!site} onClick={()=>start()}>{t('add')}</button>}</div></div>

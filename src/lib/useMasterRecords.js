@@ -12,7 +12,7 @@ export function useMasterRecords(key){
   try{
    const data=await readMasterBundle()
    if(alive.current&&n===seq.current){setBundle(data);setRows(data[key]||[])}
-  }catch(e){if(alive.current&&n===seq.current)setError(e.message)}
+  }catch(e){if(alive.current&&n===seq.current)setError(e)}
   finally{if(alive.current&&n===seq.current)setLoading(false)}
  },[key])
  useEffect(()=>{alive.current=true;refresh();return()=>{alive.current=false;++seq.current}},[refresh])
@@ -31,7 +31,7 @@ export function useMasterRecords(key){
     setBundle(data);setRows(data[key]||[])
    }
    return saved
-  }catch(e){if(alive.current)setError(e.message);throw e}
+  }catch(e){if(alive.current)setError(e);throw e}
   finally{if(alive.current)setBusy(false)}
  }
  const changeStatus=async(row,status)=>persist({...row,status},row.id)
