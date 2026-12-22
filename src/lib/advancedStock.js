@@ -31,7 +31,16 @@ export async function loadAdvanced(){
  ['assignments','bf_work_order_assignments','work_order_id,user_id'],
  ['workOrders','bf_work_orders','id,organization_id,client_id,site_id,work_order_number,title,status']
  ]
- return Object.fromEntries(await Promise.all(defs.map(async([key,table,columns])=>[key,await readRows(table,columns||'*')])))
+ const bundle=Object.fromEntries(await Promise.all(defs.map(async([key,table,columns])=>[key,await readRows(table,columns||'*')])))
+ bundle.actors={}
+ const ids=[...new Set(bundle.events.map(e=>e.actor_id).filter(Boolean))]
+ for(let start=0;start<ids.length;start+=100){
+  try{
+   const {data,error}=await supabase.from('bf_profiles').select('id,full_name').in('id',ids.slice(start,start+100))
+   if(!error)for(const p of data||[])if(p.full_name)bundle.actors[p.id]=p.full_name
+  }catch{/* Names are optional; never display raw identifiers. */}
+ }
+ return bundle
 }
 export async function loadCosts(org,workOrder){
  const {data,error}=await supabase.rpc('bf8_costs',{p_org:org,p_work_order:workOrder||null})

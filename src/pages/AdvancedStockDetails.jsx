@@ -3,6 +3,8 @@ import {Link,useParams} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
 import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadAdvanced,loadCosts,stockAction,qty,available,unissued,awaitingReceipt,returnable} from '../lib/advancedStock'
+import {stockEventLabel} from '../lib/spareWorkflow'
+import SpareWorkflowSummary from '../components/SpareWorkflowSummary'
 import {Field,Select,Notice,Status} from '../components/FacilityFields'
 export default function AdvancedStockDetails(){
  const {id}=useParams(),{can,user}=useAuth(),{t,lang}=useLanguage()
@@ -24,6 +26,7 @@ export default function AdvancedStockDetails(){
  const lines=data?.lines.filter(x=>x.request_id===id)||[]
  const allocations=data?.allocations.filter(a=>lines.some(l=>l.id===a.line_id))||[]
  const events=data?.events.filter(e=>e.request_id===id).sort((a,b)=>a.id-b.id)||[]
+ const stageLines=lines.map(l=>({...l,...(data?.parts.find(p=>p.id===l.part_id)||{}),id:l.id,available:(data?.lots||[]).filter(st=>st.organization_id===l.organization_id&&st.part_id===l.part_id&&st.owner_client_id===l.owner_client_id&&(!st.expires_on||st.expires_on>=new Date().toISOString().slice(0,10))&&data.warehouses.some(w=>w.id===st.warehouse_id&&w.status==='active')).reduce((sum,st)=>sum+Math.max(0,available(st)),0)}))
  const manager=row&&can('inventory.manage',row.organization_id),approver=row&&can('inventory.approve',row.organization_id)
  const executor=row&&can('inventory.request',row.organization_id)&&(row.created_by===user?.id||data?.assignments.some(a=>a.work_order_id===row.work_order_id&&a.user_id===user?.id))
  const name=x=>lang==='ar'?x?.name_ar||x?.name_en||x?.name:x?.name_en||x?.name_ar||x?.name
@@ -63,7 +66,8 @@ export default function AdvancedStockDetails(){
   <Notice error={error} success={success}/>
   {pending&&!busy&&<div className="facility-panel"><button className="btn secondary" onClick={retry}>{t('retryOperation')}</button></div>}
   {!row?data?<p>{t('noData')}</p>:<p>{t('loading')}</p>:<>
-   <div className="facility-panel"><h3>{t('details')}</h3>{details([['workOrder',<Link to={'/corrective/work_order/'+row.work_order_id}>{wo?.work_order_number||row.work_order_id}</Link>],['status',<Status value={row.status}/>],['reason',row.reason],['createdAt',new Date(row.created_at).toLocaleString(lang)]])}<p className="muted">{t('requestNotice')}</p></div>
+   <div className="facility-panel"><h3>{t('details')}</h3>{details([['workOrder',<Link to={'/corrective/work_order/'+row.work_order_id}>{wo?.work_order_number||(lang==='ar'?'أمر العمل':'Work order')}</Link>],['status',<Status value={row.status}/>],['reason',row.reason],['createdAt',new Date(row.created_at).toLocaleString(lang)]])}<p className="muted">{t('requestNotice')}</p></div>
+   <SpareWorkflowSummary request={{...row,own:row.created_by===user?.id,purchase:undefined}} lines={stageLines} purchaseVerified={false}/><Link className="btn primary" to={'/corrective/work_order/'+row.work_order_id}>{lang==='ar'?'متابعة الدورة من أمر العمل':'Continue workflow in work order'}</Link>
    <div className="facility-panel"><h3>{t('advancedRequests')}</h3>
     {lines.map(l=><div className="facility-panel" key={l.id} style={{marginBlock:'12px'}}>
      <strong>{part(l.part_id)?.sku} · {name(part(l.part_id))}</strong>
@@ -100,12 +104,12 @@ export default function AdvancedStockDetails(){
      <Field label={t('quantity')} required><input required type="number" min="0.001" step="0.001" value={form.quantity} onChange={e=>setForm(f=>({...f,quantity:e.target.value}))}/></Field>
     </div><button className="btn primary" type="submit" disabled={busy}>{t('addLine')}</button></form>}
    </div>
-   <div className="facility-panel"><h3>{t('actions')}</h3><div className="row-actions">{button('approve',approver&&row.status==='submitted'&&lines.length>0,{},true)}{button('close',manager&&row.status==='approved'&&lines.every(l=>Number(l.reserved_qty)===0&&remaining(l)===0),{reason})}</div>
-    {(manager||executor)&&['submitted','approved'].includes(row.status)&&<><Field label={t('reason')}><textarea value={reason} onChange={e=>setReason(e.target.value)}/></Field><div className="row-actions">{button('reject',approver&&row.status==='submitted'&&reason.trim().length>=5,{reason})}{button('cancel',reason.trim().length>=5,{reason})}</div></>}
+   <div className="facility-panel"><h3>{t('actions')}</h3><div className="row-actions">{button('approve',approver&&row.created_by!==user?.id&&row.status==='submitted'&&lines.length>0,{},true)}{button('close',manager&&row.status==='approved'&&lines.length>0&&reason.trim().length>=5&&lines.every(l=>Number(l.reserved_qty)===0&&remaining(l)===0),{reason})}</div>
+    {(manager||executor)&&['submitted','approved'].includes(row.status)&&<><Field label={t('reason')}><textarea value={reason} onChange={e=>setReason(e.target.value)}/></Field><div className="row-actions">{button('reject',approver&&row.created_by!==user?.id&&row.status==='submitted'&&reason.trim().length>=5,{reason})}{button('cancel',reason.trim().length>=5,{reason})}</div></>}
     <p className="muted">{t('closureNotice')} {t('independentApproval')}</p>
    </div>
    {can('inventory.cost.view',row.organization_id)&&<div className="facility-panel"><h3>{t('advancedCosts')}</h3>{costs.length?costs.map(c=><div key={c.currency} className="row-actions"><strong>{c.currency}</strong><strong>{Number(c.actual_cost).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>):<p>{t('noData')}</p>}<p className="muted">{t('costNotice')}</p></div>}
-   <div className="facility-panel"><h3>{t('history')}</h3>{events.map(e=><div key={e.id} style={{padding:'8px 0',borderBottom:'1px solid #ddd'}}><strong>{t(e.action)}</strong><span> · {qty(e.quantity)}</span><p className="muted">{new Date(e.created_at).toLocaleString(lang)} · {e.actor_id}</p>{e.details?.reason&&<p>{e.details.reason}</p>}</div>)}</div>
+   <div className="facility-panel"><h3>{t('history')}</h3>{events.map(e=><div key={e.id} style={{padding:'8px 0',borderBottom:'1px solid #ddd'}}><strong>{stockEventLabel(e.action,lang)}</strong><span> · {qty(e.quantity)}</span><p className="muted">{new Date(e.created_at).toLocaleString(lang)} · {data.actors?.[e.actor_id]||(lang==='ar'?'مستخدم مسجل':'Registered user')}</p>{e.details?.reason&&<p>{e.details.reason}</p>}</div>)}</div>
   </>}
  </section>
 }

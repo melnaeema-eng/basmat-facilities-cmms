@@ -6,6 +6,7 @@ import {useLanguage} from '../i18n/LanguageContext'
 import {loadAdvanced,stockAction,qty,available} from '../lib/advancedStock'
 import {Field,Select,Dialog,Notice,FormActions,Status} from '../components/FacilityFields'
 import DataTable from '../components/DataTable'
+import {stockEventLabel,spareStageLabels,spareWorkflow} from '../lib/spareWorkflow'
 export default function AdvancedStock(){
  const {can}=useAuth(),{t,lang}=useLanguage(),navigate=useNavigate()
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
@@ -29,8 +30,9 @@ export default function AdvancedStock(){
  const columns={
   requests:[
    {key:'number',label:t('requestNumber'),render:x=><Link to={'/advanced-stock/'+x.id}>{x.number}</Link>},
-   {key:'wo',label:t('workOrder'),render:x=>data.workOrders.find(w=>w.id===x.work_order_id)?.work_order_number},
+   {key:'wo',label:t('workOrder'),render:x=><Link to={'/corrective/work_order/'+x.work_order_id}>{data.workOrders.find(w=>w.id===x.work_order_id)?.work_order_number||(lang==='ar'?'أمر العمل':'Work order')}</Link>},
    {key:'reason',label:t('reason')},{key:'status',label:t('status'),render:x=><Status value={x.status}/>},
+   {key:'next',label:lang==='ar'?'الإجراء التالي':'Next action',render:x=>x.status==='approved'?(lang==='ar'?'تابع من أمر العمل':'Continue in work order'):spareStageLabels[spareWorkflow(x,data.lines.filter(l=>l.request_id===x.id)).stage][lang==='ar'?0:1]},
    {key:'created_at',label:t('createdAt'),render:x=>new Date(x.created_at).toLocaleString(lang)}
   ],
   allocations:[
@@ -44,10 +46,10 @@ export default function AdvancedStock(){
   ],
   events:[
    {key:'created_at',label:t('createdAt'),render:x=>new Date(x.created_at).toLocaleString(lang)},
-   {key:'action',label:t('actions'),render:x=>t(x.action)},
-   {key:'request',label:t('requestNumber'),render:x=><Link to={'/advanced-stock/'+x.request_id}>{data.requests.find(r=>r.id===x.request_id)?.number||x.request_id}</Link>},
+   {key:'action',label:t('actions'),render:x=>stockEventLabel(x.action,lang)},
+   {key:'request',label:t('requestNumber'),render:x=><Link to={'/advanced-stock/'+x.request_id}>{data.requests.find(r=>r.id===x.request_id)?.number||(lang==='ar'?'الطلب':'Request')}</Link>},
    {key:'quantity',label:t('quantity'),render:x=>qty(x.quantity)},
-   {key:'actor_id',label:t('createdAt'),render:x=>x.actor_id}
+   {key:'actor_id',label:lang==='ar'?'بواسطة':'Performed by',render:x=>data.actors?.[x.actor_id]||(lang==='ar'?'مستخدم مسجل':'Registered user')}
   ]
  }
  return <section className="facility-module">

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../i18n/LanguageContext'
 import { supabase } from '../lib/supabaseClient'
+import SpareWorkflowSummary from './SpareWorkflowSummary'
+import {spareWorkflow} from '../lib/spareWorkflow'
 import { Field, Notice, Select, Status } from './FacilityFields'
 
 const emptyForm = { part: '', quantity: '1', reason: '', item_name: '', manufacturer: '', part_number: '' }
@@ -36,11 +38,14 @@ export default function WorkOrderSpareParts({ workOrder }) {
 
   useEffect(() => {
     let current = true
-    load().then(result => { if (current) {setData(result);setMissing(result.missing);if(result.can_request&&!result.parts.length)setMissingMode(true)} }).catch(result => {
+    const reload = () => load().then(result => { if (current) {setData(result);setMissing(result.missing);if(result.can_request&&!result.parts.length)setMissingMode(true)} }).catch(result => {
       if (current && result.code !== '42501') setError(result)
     })
-    return () => { current = false }
-  }, [load])
+    const onStockChange = event => { if (event.detail?.workOrderId === workOrderId && event.detail?.source !== 'spares') reload() }
+    reload()
+    window.addEventListener('basmat-spare-workflow-changed', onStockChange)
+    return () => { current = false; window.removeEventListener('basmat-spare-workflow-changed', onStockChange) }
+  }, [load, workOrderId])
 
   async function run(action, requestId) {
     if (busy) return
@@ -65,6 +70,7 @@ export default function WorkOrderSpareParts({ workOrder }) {
       setRejection(null)
       setSuccess(action === 'request' ? L('أُرسل الطلب إلى مشرف الصيانة للمراجعة.', 'The request is ready for maintenance supervisor review.') : t('saved'))
       const fresh=await load();setData(fresh);setMissing(fresh.missing)
+      window.dispatchEvent(new CustomEvent('basmat-spare-workflow-changed',{detail:{workOrderId,source:'spares'}}))
     } catch (failure) {
       setError(failure.message === 'Requested parts are available in stock'
         ? L('الكمية المطلوبة متوفرة. تابع الحجز والصرف من المستودع.', 'The requested quantity is available. Continue with stock reservation and issue.')
@@ -90,6 +96,7 @@ export default function WorkOrderSpareParts({ workOrder }) {
       setMissingRejection(null)
       setSuccess(action==='submit'?L('أرسل طلب الصنف إلى المشرف. ستظهر حالته هنا.','The missing item request was sent to the supervisor. Track its status here.'):action==='approve'?L('أرسل الصنف إلى المشتريات للمطابقة أو الإضافة.','The item was sent to Procurement for matching or registration.'):action==='convert'?L('أرسل طلب القطعة المسجلة للمشرف لاعتماد الصرف.','The catalog item request was sent for supervisor issue approval.'):t('saved'))
       const fresh=await load();setData(fresh);setMissing(fresh.missing)
+      window.dispatchEvent(new CustomEvent('basmat-spare-workflow-changed',{detail:{workOrderId,source:'spares'}}))
     }catch(e){setError(e)}finally{setBusy(false)}
   }
   async function refresh(){
@@ -100,7 +107,7 @@ export default function WorkOrderSpareParts({ workOrder }) {
 
   if (!data && !error) return null
 
-  return <section className="facility-panel">
+  return <section className="facility-panel" id="spare-parts-requests">
     <div className="row-actions"><h3>{L('طلبات قطع الغيار', 'Spare parts requests')}</h3><button type="button" className="btn secondary xs" disabled={busy} onClick={refresh}>{t('refresh')}</button></div>
     <Notice error={error} success={success} />
     {data?.can_request && <form className="facility-form" onSubmit={event => { event.preventDefault(); missingMode?runMissing('submit'):run('request') }}>
@@ -140,7 +147,7 @@ export default function WorkOrderSpareParts({ workOrder }) {
     {data?.requests.map(request => <div className="facility-panel" key={request.id}>
       <div className="row-actions"><strong>{request.number}</strong><Status value={request.status} /></div>
       <p>{request.reason}</p>
-      {request.lines.map(line => <p key={line.id}>{label(line)} × {line.quantity}</p>)}
+      <SpareWorkflowSummary request={request}/>
       {request.closing_reason && <p>{request.closing_reason}</p>}
       {request.purchase && <p>
         {L('طلب الشراء', 'Purchase requisition')}{' '}
@@ -153,10 +160,10 @@ export default function WorkOrderSpareParts({ workOrder }) {
           <button type="button" className="btn primary" disabled={busy} onClick={() => run('approve', request.id)}>{L('اعتماد طلب القطعة', 'Approve spare parts request')}</button>
           <button type="button" className="btn secondary" disabled={busy} onClick={() => setRejection({ id: request.id, reason: '' })}>{t('reject')}</button>
         </>}
-        {data.can_purchase && request.status === 'approved' && (!request.purchase || ['cancelled', 'rejected'].includes(request.purchase.status)) &&
+        {data.can_purchase && request.status === 'approved' && (spareWorkflow(request).shortage>0 || spareWorkflow(request).shortage===null) && (!request.purchase || ['cancelled', 'rejected'].includes(request.purchase.status)) &&
           <button type="button" className="btn primary" disabled={busy} onClick={() => run('purchase', request.id)}>{L('إرسال العجز إلى المشتريات', 'Send shortage to Procurement')}</button>}
-        {can('inventory.view', workOrder.organization_id) &&
-          <Link to={'/advanced-stock/' + request.id}>{L('الحجز والصرف والاستلام', 'Reservation, issue and receipt')}</Link>}
+        {request.status==='approved'&&<a className="btn secondary" href="#spare-stock-actions">{L('متابعة الصرف والاستلام والاستخدام هنا','Continue issue, receipt and usage here')}</a>}
+        {can('inventory.view', workOrder.organization_id) && <Link to={'/advanced-stock/' + request.id}>{L('سجل المواد والتفاصيل', 'Material details and history')}</Link>}
       </div>
       {rejection?.id === request.id && <form onSubmit={event => { event.preventDefault(); run('reject', request.id) }}>
         <Field label={t('reason')} required><textarea required minLength={5} maxLength={1000} value={rejection.reason}

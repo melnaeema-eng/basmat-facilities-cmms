@@ -80,11 +80,14 @@ export default function WorkOrderStock({ workOrderId, refreshKey, onRefresh }) {
 
   useEffect(() => {
     let current = true
-    load().then(state => { if (current) setData(state) }).catch(error => {
+    const reload = () => load().then(state => { if (current) setData(state) }).catch(error => {
       if (current && error.code !== '42501') setFeedback({ error: error.message })
     })
-    return () => { current = false }
-  }, [load, refreshKey])
+    const onSpareChange = event => { if (event.detail?.workOrderId === workOrderId && event.detail?.source !== 'stock') reload() }
+    reload()
+    window.addEventListener('basmat-spare-workflow-changed', onSpareChange)
+    return () => { current = false; window.removeEventListener('basmat-spare-workflow-changed', onSpareChange) }
+  }, [load, refreshKey, workOrderId])
 
   async function submit(action, target, payload) {
     if (sending.current) return
@@ -101,6 +104,7 @@ export default function WorkOrderStock({ workOrderId, refreshKey, onRefresh }) {
       retry.current = null
       setFeedback({ success: t('saved') })
       setData(await load())
+      window.dispatchEvent(new CustomEvent('basmat-spare-workflow-changed',{detail:{workOrderId,source:'stock'}}))
       onRefresh?.()
     } catch (error) {
       setFeedback({ error: error.message })
@@ -125,10 +129,10 @@ export default function WorkOrderStock({ workOrderId, refreshKey, onRefresh }) {
     if (allocation.return_unreceived > 0) add('return', { ...allocation, custody: 'unreceived' }, L('إرجاع قطعة لم يتسلّمها الفني', 'Return uncollected part'), allocation.return_unreceived)
   }
   for (const request of data?.closable || []) add('close', request, L('إغلاق طلب المواد', 'Close material request'))
-  if (!cards.length && !feedback.error && !feedback.success) return null
-  return <section className="facility-panel">
+  if (!data && !feedback.error && !feedback.success) return null
+  return <section className="facility-panel" id="spare-stock-actions">
     <h3>{L('الإجراء المطلوب لقطع الغيار', 'Spare parts actions')}</h3>
     <Notice {...feedback} />
-    {cards}
+    {cards.length?cards:<p className="muted">{L('لا يوجد إجراء صرف أو استلام متاح لصلاحيتك الآن. راجع مرحلة طلب المواد أدناه.','No issue or receipt action is available for your role now. Review the materials request stage below.')}</p>}
   </section>
 }
