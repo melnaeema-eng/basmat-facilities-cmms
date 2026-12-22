@@ -8,7 +8,7 @@ import {fieldPersonName,fieldVisitState} from '../lib/fieldPresentation'
 import {loadField,fieldAction,uploadEvidence,openEvidence,enableField,localDateTime} from '../lib/fieldOperations'
 
 const emptyVisit={diagnosis:'',work_performed:'',tests_performed:'',notes:''}
-export default function FieldOperations({workOrder,onRefresh,canExecute=false,staff=[],clients=[],onContinue}){
+export default function FieldOperations({workOrder,onRefresh,canExecute=false,staff=[],clients=[],onContinue,onSpareState,spareRefreshKey}){
  const {can,user,profile}=useAuth(),{t,lang}=useLanguage()
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
  const [form,setForm]=useState(emptyVisit),[labor,setLabor]=useState({started_at:'',ended_at:'',activity:''})
@@ -80,7 +80,7 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false,st
     {lang==='ar'?'فتح أمر العمل السابق':'Open previous work order'} · {blockingVisit.work_order_number} · {blockingVisit.visit_number}
    </Link>}
   </div>}
-  <WorkOrderSpareParts key={wo} workOrder={workOrder}/>
+  <WorkOrderSpareParts key={wo} workOrder={workOrder} onSnapshot={onSpareState} refreshKey={spareRefreshKey}/>
   <p className="muted">{t('fieldNotice')}</p>
   <div className="row-actions">
    {[['visits','fieldVisits'],['labor','fieldLabor'],['evidence','fieldEvidence']].map(([key,label])=><button type="button" key={key} className={'btn '+(tab===key?'primary':'secondary')} onClick={()=>setTab(key)}>{t(label)}</button>)}

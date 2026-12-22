@@ -8,7 +8,7 @@ import { Field, Notice, Select, Status } from './FacilityFields'
 const emptyForm = { part: '', quantity: '1', reason: '', item_name: '', manufacturer: '', part_number: '' }
 const missingStatus={submitted:['بانتظار مراجعة المشرف','Awaiting supervisor review'],approved:['بانتظار المشتريات','Awaiting Procurement'],rejected:['مرفوض','Rejected'],resolved:['الصنف جاهز لطلب الصرف','Catalog item ready for request'],converted:['تحول إلى طلب قطع غيار','Converted to spare parts request']}
 
-export default function WorkOrderSpareParts({ workOrder }) {
+export default function WorkOrderSpareParts({ workOrder,onSnapshot,refreshKey }) {
   const { can } = useAuth()
   const { lang, t } = useLanguage()
   const [data, setData] = useState(null)
@@ -40,7 +40,9 @@ export default function WorkOrderSpareParts({ workOrder }) {
       if (current && result.code !== '42501') setError(result)
     })
     return () => { current = false }
-  }, [load])
+  }, [load,refreshKey])
+
+  useEffect(()=>{if(data)onSnapshot?.(data)},[data,onSnapshot])
 
   async function run(action, requestId) {
     if (busy) return
@@ -100,7 +102,7 @@ export default function WorkOrderSpareParts({ workOrder }) {
 
   if (!data && !error) return null
 
-  return <section className="facility-panel">
+  return <section className="facility-panel" id={'spare-requests-'+workOrderId}>
     <div className="row-actions"><h3>{L('طلبات قطع الغيار', 'Spare parts requests')}</h3><button type="button" className="btn secondary xs" disabled={busy} onClick={refresh}>{t('refresh')}</button></div>
     <Notice error={error} success={success} />
     {data?.can_request && <form className="facility-form" onSubmit={event => { event.preventDefault(); missingMode?runMissing('submit'):run('request') }}>
@@ -140,6 +142,7 @@ export default function WorkOrderSpareParts({ workOrder }) {
     {data?.requests.map(request => <div className="facility-panel" key={request.id}>
       <div className="row-actions"><strong>{request.number}</strong><Status value={request.status} /></div>
       <p>{request.reason}</p>
+      {request.status==='submitted'&&(request.own||!data.can_approve)&&<p className="muted">{L('بانتظار اعتماد مشرف مخوّل مستقل عن مقدم الطلب.','Awaiting an authorized supervisor independent of the requester.')}</p>}
       {request.lines.map(line => <p key={line.id}>{label(line)} × {line.quantity}</p>)}
       {request.closing_reason && <p>{request.closing_reason}</p>}
       {request.purchase && <p>

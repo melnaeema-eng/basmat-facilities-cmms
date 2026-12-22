@@ -1,5 +1,11 @@
 // Presentation only: never change the original database error, its code, or access checks.
 const rules = [
+ [/resolve the linked inventory request first|reconcile legacy material custody|reconcile advanced material custody/i,'سوِّ طلب المخزون المرتبط وسجّل الاستهلاك أو الإرجاع قبل تقديم الإنجاز.','Resolve the linked inventory request and record consumption or return before submitting completion.'],
+ [/finish all field visits before completion/i,'أنه جميع الزيارات المفتوحة قبل تقديم الإنجاز.','Finish all open visits before submitting completion.'],
+ [/a finished visit with recorded labor is required/i,'يلزم وجود زيارة منتهية وساعات عمل مسجلة قبل تقديم الإنجاز.','A finished visit with recorded labor is required before completion.'],
+ [/verified field evidence is required/i,'أضف مرفقًا موثقًا قبل تقديم الإنجاز.','Verified field evidence is required before completion.'],
+ [/work performed is required/i,'أدخل وصفًا للأعمال المنفذة لا يقل عن عشرة أحرف.','Enter a description of the work performed of at least ten characters.'],
+ [/tests or a justified not-applicable statement are required/i,'سجّل نتائج الاختبارات أو سبب عدم انطباقها.','Record test results or explain why tests are not applicable.'],
  [/asset location creation permission required/i,'إضافة موقع داخلي تتطلب صلاحية إدارة هذا الأصل وعضوية نشطة في شركته.','Adding an internal location requires management access to this asset and active company membership.'],
  [/asset must belong to an active site/i,'يجب أن يكون الأصل مرتبطًا بموقع نشط قبل إضافة المواقع الداخلية.','The asset must belong to an active site before adding internal locations.'],
  [/invalid internal location details/i,'اختر المستوى والموقع الأب وأدخل اسمًا صحيحًا.','Select the level and parent and enter a valid name.'],
@@ -116,6 +122,12 @@ export function createMessageTranslator(dictionaries = []) {
   const index = lang === 'ar' ? 0 : 1
   if (typeof value.ar === 'string' && typeof value.en === 'string') return index === 0 ? value.ar : value.en
   const message = typeof value === 'string' ? value : typeof value.message === 'string' ? value.message : ''
+  if(kind==='error'){
+   const material=message.match(/Resolve material request (AMR-\d{4}-\d+) and close it before proceeding/i)
+   if(material)return index===0?'طلب المواد '+material[1]+' غير مغلق. استكمل اعتماد الطلب والصرف والاستلام وتسجيل الاستهلاك أو الإرجاع ثم الإغلاق قبل تقديم الإنجاز.':'Material request '+material[1]+' is not closed. Complete its approval, issue, receipt, consumption or return, and closure before submitting completion.'
+   const purchase=message.match(/Complete purchasing and receipt for (PR-\d{4}-\d+) before completing/i)
+   if(purchase)return index===0?'طلب الشراء '+purchase[1]+' غير مكتمل. استكمل الشراء واستلام الكمية المتبقية أولًا.':'Purchase requisition '+purchase[1]+' is incomplete. Complete purchasing and receipt of the remaining quantity first.'
+  }
   const existing = bilingual.get(normalize(message))
   if (existing) return existing[index]
   if (kind === 'error') {
