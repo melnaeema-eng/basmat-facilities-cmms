@@ -44,7 +44,7 @@ export default function PlanningCalendar(){
    <button className="btn secondary" onClick={load} disabled={busy}>{t('planningRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
 
   <div className="facility-panel">
    <div className="form-grid">

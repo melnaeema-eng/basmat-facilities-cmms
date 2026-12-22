@@ -63,7 +63,7 @@ export default function WorkforceDispatch(){
    <button className="btn secondary" onClick={load} disabled={busy}>{t('workforceRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
 
   <div className="facility-panel">
    <div className="form-grid">

@@ -25,7 +25,7 @@ export default function DocumentControl(){
  const s=data.summary||{}
  return <section className="facility-module">
   <div className="page-head"><h1>{t('documentControlTitle')}</h1><button className="btn secondary" onClick={load}>{t('dcRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   <div className="stats-grid facility-stats">{[['dcTotal',s.total],['dcActive',s.active],['dcArchived',s.archived],['dcExpiring',s.expiring_60],['dcNoRevision',s.without_revision]].map(([k,v])=><div className="stat-card" key={k}><span>{t(k)}</span><strong>{v??0}</strong></div>)}</div>
   <form className="facility-panel" onSubmit={save}><h2>{t('dcNew')}</h2><div className="form-grid">
    <CompanyField>Organization<select required value={form.organization_id} onChange={e=>setForm(v=>({...v,organization_id:e.target.value,client_id:'',site_id:'',asset_id:''}))}><option value="">—</option>{directory.orgs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></CompanyField>

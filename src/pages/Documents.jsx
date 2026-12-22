@@ -63,7 +63,7 @@ export default function Documents(){
 
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('documentCenter')}</h1><p className="muted">{t('documentImmutable')}</p></div><button className="btn secondary" onClick={load} disabled={busy}>{t('documentRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}{msg&&<div className="facility-panel"><MessageText value={msg} kind="success"/></div>}
+  {error&&<MessageText value={error}/>}{msg&&<div className="facility-panel"><MessageText value={msg} kind="success"/></div>}
   <form className="facility-panel" onSubmit={create}>
    <h2>{t('documentGenerate')}</h2>
    <div className="form-grid">

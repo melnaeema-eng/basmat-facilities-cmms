@@ -60,7 +60,7 @@ export default function CycleAccessReadiness(){
   <p>{L('فحص للقراءة فقط ضمن صلاحيات الحساب الحالي. لا يمنح أدوارًا ولا يتجاوز الاعتمادات. النتيجة الفارغة قد تعني عدم وجود سجل أو حجبه بسياسة الوصول.','Read-only inspection under the current account permissions. It grants no access and bypasses no approvals. Empty results may mean absent records or records hidden by access policy.')}</p>
   <CycleField label={L('مشروع الإعداد الإداري','Administrative setup project')}><select value={project} onChange={e=>{setProject(e.target.value);setResult(null)}}><option value="">—</option>{projects.map(p=><option key={p.id} value={p.id}>{p.project_code} · {p.name}</option>)}</select></CycleField>
   <button className="btn secondary" disabled={!project||busy} onClick={inspect}>{L('فحص دون تغيير البيانات','Inspect without changing data')}</button>
-  {error&&<p role="alert"><MessageText value={error}/></p>}
+  {error&&<MessageText value={error}/>}
   {result&&<><table><thead><tr><th>{L('المتطلب','Requirement')}</th><th>{L('النتيجة المرئية','Visible result')}</th></tr></thead><tbody>{checks.map(([name,ok])=><tr key={name}><td>{name}</td><td>{ok?L('موجود','Present'):L('غير ظاهر / يحتاج تحقق','Not visible / verify')}</td></tr>)}</tbody></table>
    <p>{L('إذن المشروع المحدود','Scoped project entitlement')}: {result.projectGrant===null?L('غير متاح للفحص','Not available for inspection'):result.projectGrant.map(x=>`${x.is_active?L('نشط حتى','Active until'):L('معطل','Disabled')} ${x.valid_until}`).join(', ')||'—'}</p>
    <p>{L('الوحدات المرئية لدى الجهة','Visible organization modules')}: {result.modules.map(x=>`${x.module_code}: ${x.is_enabled?'enabled':'disabled'}`).join(', ')||'—'}</p>

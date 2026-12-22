@@ -240,7 +240,7 @@ export default function OwnerReports(){
   `}</style>
 
   <div className="page-head"><div><h1>{ar?'مركز تقارير المالك لأصول المرافق':'Facilities Owner Reporting Center'}</h1><p>{ar?'تقارير صيانة أصول المرافق الأسبوعية والشهرية والسنوية مع الأرشيف وتتبع الطباعة والإرسال.':'Weekly, monthly and annual facility maintenance reports with archive and report-only printing.'}</p></div></div>
-  {error&&<div className="facility-panel" style={{color:'#b42318'}}><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   {editingOwnerLogo&&<div className="facility-panel no-print"><h3>{ar?'شعار المالك للتقارير والجواز والتاق والمستندات':'Owner logo for reports, passports, tags and documents'}</h3><input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{try{const file=e.target.files?.[0];if(file)setOwnerLogoDraft(await readOwnerLogo(file))}catch(e){setError(e)}}}/>{ownerLogoSource(ownerLogoDraft)&&<img src={ownerLogoSource(ownerLogoDraft)} alt={ar?'معاينة الشعار':'Logo preview'} style={{display:'block',width:100,height:70,objectFit:'contain',margin:10}}/>}<div className="row-actions"><button className="btn primary" disabled={loading||ownerLogoDraft===null} onClick={saveSharedOwnerLogo}>{ar?'حفظ شعار المالك':'Save owner logo'}</button><button className="btn" onClick={()=>setOwnerLogoDraft('')}>{ar?'إزالة':'Remove'}</button><button className="btn" onClick={()=>setEditingOwnerLogo(false)}>{ar?'إلغاء':'Cancel'}</button></div></div>}
   {brandingError&&<p className="muted no-print" role="status">{brandingError}</p>}
   {archiveError&&<div className="facility-panel no-print" role="status" style={{borderInlineStart:'4px solid #f28c28',color:'#735521'}}>{archiveError}</div>}

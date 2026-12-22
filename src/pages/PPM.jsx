@@ -75,6 +75,8 @@ export default function PPM(){
   return procedures.map(p=>({p,rank:matchRank(p,a,org)})).filter(x=>x.rank>=0).sort((a,b)=>Number(b.p.status==='approved')-Number(a.p.status==='approved')||b.rank-a.rank||(Number(b.p.version||1)-Number(a.p.version||1))).map(x=>x.p)
  }
  const selectedAsset=data?.assets.find(a=>a.id===form.asset_id)
+ const selectedSite=data?.sites.find(s=>s.id===selectedAsset?.site_id&&s.organization_id===selectedAsset.organization_id&&s.client_id===selectedAsset.client_id)
+ const siteReady=selectedSite?.status==='active'
  const suggestedProcedures=matchingProcedures()
  const canManageFacilityPlan=org=>can('ppm.manage',org)||can('facilities.ppm.manage',org)
  const canCreateForAsset=selectedAsset?.status==='active'&&selectedAsset.organization_id===form.organization_id&&canManageFacilityPlan(form.organization_id)
@@ -88,7 +90,7 @@ export default function PPM(){
  const lookup=procedureQuery.trim().toLowerCase()
  const libraryResults=lookup?procedures.filter(p=>p.organization_id===form.organization_id&&
   [p.code,p.name_ar,p.name_en].some(value=>value?.toLowerCase().includes(lookup))).slice(0,20):applicableProcedures.slice(0,20)
- const canSubmitPlan=applicableProcedures.some(p=>p.id===form.procedure_id)
+ const canSubmitPlan=siteReady&&applicableProcedures.some(p=>p.id===form.procedure_id)
  const assetTemplates=templatePicker?.assetId===inspectedAssetId?templatePicker:null
  useEffect(()=>{
   if(!inspectedAssetId||!inspectedCompanyId)return
@@ -121,7 +123,10 @@ export default function PPM(){
   if(key==='asset_id'){
    const matches=matchingProcedures(value,f.organization_id)
    const selected=preferredProcedureId?matches.find(p=>p.id===preferredProcedureId):matches.find(p=>p.status==='approved')
-   return {...f,asset_id:value,procedure_id:selected?.id||'',contract_id:''}
+   const asset=data?.assets.find(a=>a.id===value&&a.organization_id===f.organization_id)
+   const site=data?.sites.find(s=>s.id===asset?.site_id&&s.organization_id===asset.organization_id&&s.client_id===asset.client_id)
+   const contract=data?.contracts.find(c=>c.id===site?.contract_id&&c.organization_id===asset?.organization_id&&c.client_id===asset?.client_id&&c.status==='active')
+   return {...f,asset_id:value,procedure_id:selected?.id||'',contract_id:contract?.id||''}
   }
   return {...f,[key]:value}
  })
@@ -246,6 +251,16 @@ export default function PPM(){
     </>:<>
      {deskForm&&selectedAsset?<p className="span-2"><strong>{name(selectedAsset)} · <bdi>{selectedAsset.asset_tag}</bdi></strong></p>:
      <Field label={t('asset')} required><Select required value={form.asset_id} onChange={v=>change('asset_id',v)} options={options(data?.assets.filter(x=>x.organization_id===form.organization_id&&x.status==='active'),x=>x.asset_tag+' · '+name(x))}/></Field>}
+     {selectedAsset&&<div className="facility-panel span-2">
+      <strong>{L('جاهزية المعدة','Asset readiness')}</strong>
+      <p>{siteReady?L('الموقع: ','Site: ')+name(selectedSite):L('الموقع غير نشط أو غير متاح لهذه المعدة. استكمل بيانات الموقع قبل الحفظ.','The site is inactive or unavailable for this asset. Complete site details before saving.')}</p>
+      <p className="muted">{form.contract_id?L('العقد: ','Contract: ')+(data?.contracts.find(c=>c.id===form.contract_id)?.contract_number||'—'):L('لم يحدد عقد. اختر العقد عند الحاجة إلى دورة مشروع متكاملة.','No contract selected. Select the contract when an integrated project workflow is required.')}</p>
+      <div className="row-actions">
+       {can('assets.manage',selectedAsset.organization_id)&&<Link className="btn xs secondary" to={'/assets/'+selectedAsset.id+'?edit=1'} target="_blank" rel="noopener noreferrer">{L('تعديل المعدة','Edit asset')}</Link>}
+       {selectedSite&&can('sites.manage',selectedAsset.organization_id)&&<Link className="btn xs secondary" to={'/sites?edit='+selectedSite.id} target="_blank" rel="noopener noreferrer">{L('تعديل الموقع','Edit site')}</Link>}
+       <button type="button" className="btn xs secondary" disabled={busy} onClick={load}>{L('إعادة التحقق','Recheck')}</button>
+      </div>
+     </div>}
      <Field label={t('procedure')} required><Select required disabled={!applicableProcedures.length} value={form.procedure_id} onChange={v=>change('procedure_id',v)} options={applicableProcedures.map(x=>({value:x.id,label:x.code+' · '+name(x)+' · '+t(x.frequency)+' · '+t(x.status)}))}/></Field>
      {suggestedProcedures.some(p=>p.id===form.procedure_id&&p.status==='draft')&&<p className="muted span-2">{t('ppmPlanApprovalWait')}</p>}
      {selectedAsset&&<div className="span-2">

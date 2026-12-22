@@ -17,7 +17,7 @@ export default function ExecutiveDashboard(){
    </div>
    <button className="btn secondary" onClick={load} disabled={busy}>{t('executiveRefresh')}</button>
   </div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   {cards('executiveOperations',data.operations,[['exWoTotal','work_orders_total'],['exWoOpen','work_orders_open'],['exP1','p1_open'],['exSlaBreach','sla_breached'],['exPpmTotal','ppm_total'],['exPpmOverdue','ppm_overdue']])}
   {cards('executiveAssets',data.assets,[['exAssetsTotal','total'],['exCriticalAssets','critical'],['exPoorAssets','poor_failed'],['exOos','out_of_service']])}
   {cards('executiveCommercial',data.commercial,[['exContracts','contracts_total'],['exExpiring','contracts_expiring_60'],['exExpired','contracts_expired'],['exValue','contract_value_expiring_60'],['exCost','maintenance_cost']])}

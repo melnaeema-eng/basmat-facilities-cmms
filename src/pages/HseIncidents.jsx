@@ -16,7 +16,7 @@ export default function HseIncidents(){
  const filteredAssets=(data.assets||[]).filter(a=>a.site_id===form.site_id),filteredWO=(data.work_orders||[]).filter(w=>w.site_id===form.site_id),s=data.summary||{},i=detail?.incident
  const typeLabel=x=>({injury:t('hseInjuryType'),near_miss:t('hseNearMissType'),property_damage:t('hseProperty'),environmental:t('hseEnvironmental'),unsafe_condition:t('hseUnsafe'),other:t('hseOther')}[x]||x)
  return <section className="facility-module">
-  <div className="page-head"><h1>{t('hseCenter')}</h1><button className="btn secondary" onClick={load}>{t('hseRefresh')}</button></div>{error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  <div className="page-head"><h1>{t('hseCenter')}</h1><button className="btn secondary" onClick={load}>{t('hseRefresh')}</button></div>{error&&<MessageText value={error}/>}
   <div className="stats-grid facility-stats">{[['hseTotal',s.total],['hseOpen',s.open],['hseCritical',s.critical],['hseNearMiss',s.near_miss],['hseInjury',s.injury],['hseReady',s.ready_for_close]].map(([k,v])=><div className="stat-card" key={k}><span>{t(k)}</span><strong>{v||0}</strong></div>)}</div>
   <form className="facility-panel" onSubmit={saveIncident}><h2>{t('hseAdd')}</h2><div className="form-grid">
    <label>{t('hseSite')}<select required value={form.site_id} onChange={e=>setForm(v=>({...v,site_id:e.target.value,asset_id:'',work_order_id:''}))}><option value="">—</option>{data.sites?.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>

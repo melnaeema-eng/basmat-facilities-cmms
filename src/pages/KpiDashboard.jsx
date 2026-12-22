@@ -28,7 +28,7 @@ export default function KpiDashboard(){
    <button className="btn secondary" disabled={busy} onClick={load}>{t('kpiRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
 
   <div className="facility-panel">
    <div className="form-grid">

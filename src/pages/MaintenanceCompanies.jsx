@@ -83,7 +83,7 @@ export default function MaintenanceCompanies({libraryPath='/facility-reference-l
     </>}
    </div>
   </div>
-  {error&&<div className="alert error" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   {success&&<div className="alert success" role="status"><MessageText value={success} kind="success"/></div>}
   {company?<UsersRoles key={company.id} organization={company}/>:<>
    {form&&<form className="facility-panel" onSubmit={save}>

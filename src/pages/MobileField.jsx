@@ -21,7 +21,7 @@ export default function MobileField(){
  return <section className="facility-module mobile-field">
   <MobileAssetEntry/>
   <div className="page-head"><h1>{t('mobileFieldTitle')}</h1><button className="btn secondary" onClick={load}>{t('mfRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   <div className="stats-grid facility-stats">{[['mfAssigned',s.assigned],['mfP1',s.p1],['mfBreached',s.sla_breached],['mfDueToday',s.due_today],['mfActiveVisit',s.active_visit]].map(([k,v])=><div className="stat-card" key={k}><span>{t(k)}</span><strong>{v??0}</strong></div>)}</div>
   <form className="facility-panel" onSubmit={search}><h2>{t('mfAssetLookup')}</h2><div className="form-grid"><label>{t('mfAssetCode')}<input value={assetCode} onChange={e=>setAssetCode(e.target.value)} required/></label></div><button className="btn primary">{t('mfLookup')}</button></form>
   {assetResult?.asset&&<div className="facility-panel"><h2>{assetResult.asset.asset_tag} — {assetResult.asset.name_ar||assetResult.asset.name_en}</h2><p>{assetResult.asset.client_name} · {assetResult.asset.site_name} · {assetResult.asset.condition} · {assetResult.asset.operational_status}</p></div>}

@@ -61,7 +61,7 @@ export default function AdvancedStockDetails(){
  return <section className="facility-module">
   <div className="page-head"><div><Link to="/advanced-stock">← {t('advancedStock')}</Link><h1>{row?.number||t('loading')}</h1></div><button className="btn secondary" onClick={load}>{t('refresh')}</button></div>
   <Notice error={error} success={success}/>
-  {pending&&!busy&&<div className="facility-panel"><p><MessageText value={error}/></p><button className="btn secondary" onClick={retry}>{t('retryOperation')}</button></div>}
+  {pending&&!busy&&<div className="facility-panel"><button className="btn secondary" onClick={retry}>{t('retryOperation')}</button></div>}
   {!row?data?<p>{t('noData')}</p>:<p>{t('loading')}</p>:<>
    <div className="facility-panel"><h3>{t('details')}</h3>{details([['workOrder',<Link to={'/corrective/work_order/'+row.work_order_id}>{wo?.work_order_number||row.work_order_id}</Link>],['status',<Status value={row.status}/>],['reason',row.reason],['createdAt',new Date(row.created_at).toLocaleString(lang)]])}<p className="muted">{t('requestNotice')}</p></div>
    <div className="facility-panel"><h3>{t('advancedRequests')}</h3>

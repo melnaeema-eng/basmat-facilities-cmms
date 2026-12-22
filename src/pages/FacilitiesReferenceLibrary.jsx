@@ -221,7 +221,7 @@ export default function FacilitiesReferenceLibrary(){
    </div>
   </div>
 
-  {error&&<div className="alert error"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   {success&&<div className="alert success"><MessageText value={success} kind="success"/></div>}
 
   <div className="facility-panel">

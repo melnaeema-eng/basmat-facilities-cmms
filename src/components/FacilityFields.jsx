@@ -15,6 +15,6 @@ export function Dialog({open,title,onClose,children}){
   <div className="modal-header"><h3>{title}</h3><button type="button" className="icon-btn" onClick={onClose} aria-label="Close">×</button></div>{children}
  </div></div>
 }
-export function Notice({error,success}){return <>{error&&<div role="alert" className="alert error"><MessageText value={error}/></div>}{success&&<div role="status" className="alert success"><MessageText value={success} kind="success"/></div>}</>}
+export function Notice({error,success}){return <>{error&&<MessageText value={error}/>} {success&&<div role="status" className="alert success"><MessageText value={success} kind="success"/></div>}</>}
 export function Status({value}){const {t}=useLanguage();return <span className={'facility-status status-'+value}>{t(value)}</span>}
 export function FormActions({busy,disabled,onCancel}){const {t}=useLanguage();return <div className="form-actions"><button type="button" className="btn secondary" onClick={onCancel}>{t('cancel')}</button><button className="btn primary" disabled={busy||disabled}>{busy?t('loading'):t('save')}</button></div>}

@@ -65,7 +65,7 @@ export default function ComplianceRegister(){
 
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('complianceCenter')}</h1></div><button className="btn secondary" onClick={load} disabled={busy}>{t('complianceRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
 
   <div className="stats-grid facility-stats">
    <div className="stat-card"><span>{t('complianceTotal')}</span><strong>{s.total||0}</strong></div>

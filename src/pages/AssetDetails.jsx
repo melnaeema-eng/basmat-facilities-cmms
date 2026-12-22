@@ -1,5 +1,5 @@
-import {useEffect,useState} from 'react'
-import {Link,useParams} from 'react-router-dom'
+import {useEffect,useRef,useState} from 'react'
+import {Link,useParams,useSearchParams} from 'react-router-dom'
 import QRCode from 'qrcode'
 import {supabase} from '../lib/supabaseClient'
 import {useAuth} from '../context/AuthContext'
@@ -10,6 +10,8 @@ import AssetEditor from '../components/AssetEditor'
 export default function AssetDetails(){
  const {id}=useParams(),{can}=useAuth(),{t,lang}=useLanguage()
  const [data,setData]=useState(null),[asset,setAsset]=useState(null),[events,setEvents]=useState([]),[qr,setQr]=useState(''),[cost,setCost]=useState(null),[open,setOpen]=useState(false),[error,setError]=useState(''),[success,setSuccess]=useState('')
+ const [params]=useSearchParams(),opened=useRef(null)
+ useEffect(()=>{if(params.get('edit')==='1'&&asset?.id===id&&can('assets.manage',asset.organization_id)&&opened.current!==id){opened.current=id;setOpen(true)}},[asset,id,params,can])
  const url=window.location.origin+'/assets/'+id
  const reload=async()=>{try{setCost(null);
   const [all,a,e]=await Promise.all([loadAll(),supabase.from('bf_assets').select(PUBLIC_ASSET_COLUMNS).eq('id',id).maybeSingle(),supabase.from('bf_asset_events').select('*').eq('asset_id',id).order('created_at',{ascending:false}).limit(100)])

@@ -101,7 +101,7 @@ export default function AssetPassport(){
  },[asset,related,lang])
 
  if(loading)return <section className="facility-module"><div className="facility-panel">{ar?'جاري التحميل...':'Loading...'}</div></section>
- if(error)return <section className="facility-module"><div className="facility-panel" style={{color:'#b42318'}}><MessageText value={error}/></div></section>
+ if(error)return <section className="facility-module"><MessageText value={error}/></section>
 
  if(!id)return <section className="facility-module">
   <div className="page-head"><div><h1>{ar?'جوازات أصول المرافق':'Facility Asset Passports'}</h1><p>{ar?'اختر أصلاً لفتح جوازه التشغيلي والصياني الكامل.':'Select a facility asset to open its operational and maintenance passport.'}</p></div></div>

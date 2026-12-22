@@ -165,7 +165,7 @@ export default function MobileAssetEntry(){
       </button>
     </div>
 
-    {error&&<div className="alert error"><MessageText value={error}/></div>}
+    {error&&<MessageText value={error}/>}
 
     {mode==='scan'&&<>
       <button type="button" className="btn primary" onClick={camera?stopCamera:startCamera} disabled={busy}>

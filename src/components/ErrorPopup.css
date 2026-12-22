@@ -1,0 +1,6 @@
+.system-error-backdrop{position:fixed;inset:0;z-index:2147483000;background:rgba(9,25,42,.48);display:grid;place-items:center;padding:16px}
+.system-error-dialog{box-sizing:border-box;width:min(100%,480px);max-height:calc(100dvh - 32px);overflow:auto;background:white;color:#183047;border-radius:16px;box-shadow:0 16px 50px #07182d40;border-top:5px solid #b42318;padding:24px}
+.system-error-dialog h2{font-size:1.2rem;margin:0 0 12px;color:#a3241a}
+.system-error-dialog p{line-height:1.8;margin:0;overflow-wrap:anywhere}
+.system-error-actions{display:flex;justify-content:flex-end;margin-top:22px}
+.system-error-actions button{min-width:100px}

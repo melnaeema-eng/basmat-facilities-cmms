@@ -12,7 +12,7 @@ export default function GovernanceMatrix(){
  const s=data.summary||{}
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('governanceTitle')}</h1><p className="muted">Owner → Contractor → Project → Supervisor → Technician / Worker</p></div><div className="form-actions"><button className="btn secondary" onClick={load}>{t('govRefresh')}</button><button className="btn primary" onClick={repair}>{t('govRepair')}</button></div></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   <div className="security-mini-grid">
    <div><span>{t('govRoles')}</span><strong>{s.roles||0}</strong></div>
    <div><span>{t('govPermissions')}</span><strong>{s.permissions||0}</strong></div>

@@ -50,7 +50,7 @@ export default function BacklogPriority(){
    <button className="btn secondary" onClick={load} disabled={busy}>{t('backlogRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
 
   <div className="stats-grid facility-stats">
    <div className="stat-card"><span>{t('backlogTotal')}</span><strong>{s.total||0}</strong></div>

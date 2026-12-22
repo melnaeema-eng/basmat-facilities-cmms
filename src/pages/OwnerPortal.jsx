@@ -29,11 +29,11 @@ export default function OwnerPortal(){
  const s=data.summary||{}
  if(!client)return <section className="facility-module">
   <div className="page-head"><h1>{t('ownerPortalTitle')}</h1><button className="btn secondary" onClick={()=>load('')} disabled={busy}>{t('ownerRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
  </section>
  return <section className="facility-module">
   <div className="page-head"><h1>{t('ownerPortalTitle')}</h1><button className="btn secondary" onClick={()=>load(client?.client_id)} disabled={busy}>{t('ownerRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}{message&&<div className="facility-panel"><MessageText value={message} kind="success"/></div>}
+  {error&&<MessageText value={error}/>}{message&&<div className="facility-panel"><MessageText value={message} kind="success"/></div>}
   {data.clients?.length>1&&<div className="facility-panel"><label>{t('ownerClient')}<select value={clientId} onChange={e=>{setClientId(e.target.value);load(e.target.value)}}><option value="">—</option>{data.clients.map(c=><option key={c.client_id} value={c.client_id}>{c.client_name}</option>)}</select></label></div>}
   <div className="stats-grid facility-stats">{[['ownerSites',s.sites],['ownerAssets',s.assets],['ownerRequests',s.open_requests],['ownerWorkOrders',s.open_work_orders],['ownerPpm',s.ppm_due],['ownerApprovals',s.pending_approvals],['ownerDocuments',s.documents]].map(([k,v])=><div className="stat-card" key={k}><span>{t(k)}</span><strong>{v??0}</strong></div>)}</div>
   {client&&<form className="facility-panel" onSubmit={submit}><h2>{t('ownerNewRequest')}</h2><div className="form-grid">

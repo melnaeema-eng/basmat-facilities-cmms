@@ -40,7 +40,7 @@ export default function Notifications(){
     <button className="btn primary" disabled={busy||!data.unread} onClick={markAll}>{t('notificationMarkAll')}</button>
    </div>
   </div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   <div className="facility-panel">
    <div className="row-actions">
     <button className={'btn '+(!unreadOnly?'primary':'secondary')} onClick={()=>changeUnread(false)}>{t('notificationAll')} ({data.total})</button>

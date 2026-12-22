@@ -11,7 +11,7 @@ export default function AuditCenter(){
  const sourceLabel=s=>t('audit'+s[0].toUpperCase()+s.slice(1))
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('auditCenter')}</h1><p className="muted">{t('auditTotal')}: {data.total||0}</p></div><button className="btn secondary" onClick={load} disabled={busy}>{t('auditRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   <div className="facility-panel"><div className="form-grid">
    <label>{t('auditSource')}<select value={source} onChange={e=>setSource(e.target.value)}><option value="">{t('auditAll')}</option>{['corrective','ppm','field','inventory','approvals','assets'].map(x=><option key={x} value={x}>{sourceLabel(x)}</option>)}</select></label>
    <label>{t('auditFrom')}<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>

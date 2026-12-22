@@ -14,7 +14,7 @@ export default function AssetLifecycle(){
  const submitPlan=async e=>{e.preventDefault();try{setBusy(true);await savePlan({...plan,asset_id:assetId});await load()}catch(e){setError(e)}finally{setBusy(false)}}
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('lifecycleCenter')}</h1></div><button className="btn secondary" onClick={load} disabled={busy}>{t('lifecycleRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   <div className="facility-panel"><label>{t('lifecycleAsset')}<select value={assetId} onChange={e=>setAssetId(e.target.value)}>{data.assets?.map(a=><option key={a.id} value={a.id}>{a.asset_tag} — {lang==='ar'?a.name_ar:a.name_en}</option>)}</select></label>
    {asset&&<div className="stats-grid facility-stats"><div className="stat-card"><span>{t('condition')}</span><strong>{t(asset.condition)}</strong></div><div className="stat-card"><span>{t('lifecycleWarrantyDays')}</span><strong>{asset.warranty_days??'—'}</strong></div><div className="stat-card"><span>{t('lifecycleExpectedReplacement')}</span><strong>{asset.expected_replacement_date||'—'}</strong></div></div>}
   </div>

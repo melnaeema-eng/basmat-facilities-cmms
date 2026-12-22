@@ -53,7 +53,7 @@ export default function UtilitiesDashboard(){
 
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('utilitiesCenter')}</h1></div><button className="btn secondary" onClick={load} disabled={busy}>{t('utilitiesRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
 
   <div className="facility-panel"><div className="form-grid">
    <label>{t('utilitiesFrom')}<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>

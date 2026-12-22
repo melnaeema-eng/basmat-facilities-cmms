@@ -22,7 +22,7 @@ export default function OrganizationOnboarding(){
  }catch(e){setError(e)}finally{setBusy(false)}}
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('orgOnboardingTitle')}</h1><p className="muted">{t('orgAutoNote')}</p></div><button className="btn secondary" onClick={load}>{t('orgRefresh')}</button></div>
-  {error&&<div className="alert error"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   {(profile?.is_super_admin||editing)&&<form id="organization-onboarding-form" className="facility-panel" onSubmit={submit}><h2>{editing?t('orgEdit'):t('orgAdd')}</h2><div className="form-grid">
    <label>{t('orgType')}<select value={form.organization_type} onChange={e=>set('organization_type',e.target.value)}>{types.map(x=><option key={x} value={x}>{t(x)}</option>)}</select></label>
    <label>{t('orgNameAr')}<input value={form.name_ar} onChange={e=>set('name_ar',e.target.value)}/></label>

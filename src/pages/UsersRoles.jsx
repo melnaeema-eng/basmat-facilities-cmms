@@ -1,4 +1,4 @@
-import {Link,Navigate} from 'react-router-dom'
+import {Link,Navigate,useSearchParams} from 'react-router-dom'
 import CompanyField from '../components/CompanyField'
 import {useEffect,useMemo,useState} from 'react'
 import {supabase} from '../lib/supabaseClient'
@@ -45,6 +45,7 @@ function CompanyUsers({targetOrg,platformAdmin:isPlatformAdmin,organization}){
  const [roleId,setRoleId]=useState('')
  const [projectForm,setProjectForm]=useState(emptyProjectForm())
 
+ const [params]=useSearchParams(),[focusUser,setFocusUser]=useState(()=>params.get('user')||'')
  const homeOrgId=targetOrg
  const companyName=organization?.name||(data.organizations||[]).find(row=>row.id===targetOrg)?.name
  const canInvite=adminAccess.can_manage
@@ -309,7 +310,8 @@ function CompanyUsers({targetOrg,platformAdmin:isPlatformAdmin,organization}){
    </div>
   </div>
 
-  <DataTable columns={cols} rows={data.users||[]} emptyText={ar?'لا توجد بيانات':'No data'}/>
+  {focusUser&&<div className="row-actions"><p>{ar?'المستخدم المحدد من مهمة الصيانة':'User selected from maintenance task'}</p><button type="button" className="btn secondary" onClick={()=>setFocusUser('')}>{ar?'عرض كل المستخدمين':'Show all users'}</button></div>}
+  <DataTable columns={cols} rows={(data.users||[]).filter(u=>!focusUser||u.id===focusUser)} emptyText={ar?'لا توجد بيانات':'No data'}/>
 
 
   <Dialog open={inviteOpen} title={ar?'إضافة مستخدم إلى الشركة':'Add a company user'} onClose={()=>setInviteOpen(false)}>

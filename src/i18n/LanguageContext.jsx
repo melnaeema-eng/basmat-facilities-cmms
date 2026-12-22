@@ -1,4 +1,5 @@
 import {createMessageTranslator} from './systemMessages.js'
+import ErrorPopup from '../components/ErrorPopup'
 import {workspaceLabels} from './workspaceLabels'
 import {productExperienceDict} from '../lib/productExperienceLanguage'
 import {accessReviewDict} from '../lib/accessReviewLanguage'
@@ -229,5 +230,6 @@ export function useLanguage() {
 const translateMessage = createMessageTranslator([workspaceLabels,productExperienceDict,accessReviewDict,governanceDict,softFmDict,organizationOnboardingDict,enterpriseStructureDict,enterpriseAccessDict,releaseReadinessDict,securityReadinessDict,mobileFieldDict,documentControlDict,ownerPortalDict,executiveDict,contractRenewalDict,hseDict,utilitiesDict,permitDict,complianceDict,reliabilityDict,backlogDict,workforceDict,supplierPerformanceDict,planningDict,auditDict,kpiDict,costingDict,lifecycleDict,documentDict,notificationDict,approvalDict,reportFixDict,reportDict,fieldDict,advancedStockDict,procurementDict,inventoryDict,ppmDict,facilityDict,correctiveDict,dictionary])
 export function MessageText({value,kind='error'}) {
   const {lang}=useLanguage()
-  return translateMessage(value,lang,kind)
+  const message=translateMessage(value,lang,kind)
+  return kind==='error'?<ErrorPopup value={value} message={message} lang={lang}/>:message
 }

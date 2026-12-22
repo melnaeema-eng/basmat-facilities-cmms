@@ -1,3 +1,4 @@
+import MaintenanceAssignment from '../components/MaintenanceAssignment'
 import {supabase} from '../lib/supabaseClient'
 import {medicalOemAction} from '../components/MedicalOemProcedure'
 import {emitNotificationRefresh} from '../lib/notifications'
@@ -19,8 +20,8 @@ export default function PPMDetails(){
  const [medicalMaster,setMedicalMaster]=useState(null)
  const [oemReference,setOem]=useState(null),[reviewComment,setReviewComment]=useState(''),[oemChecked,setOemChecked]=useState(false)
  const [data,setData]=useState(null),[directory,setDirectory]=useState([]),[history,setHistory]=useState([]),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
- const [editingStep,setEditingStep]=useState(null),[step,setStep]=useState(blankStep),[inputs,setInputs]=useState({}),[assignee,setAssignee]=useState(''),[through,setThrough]=useState(new Date(new Date().getFullYear(),11,31).toISOString().slice(0,10)),[reason,setReason]=useState(''),[reviewStep,setReviewStep]=useState(null)
- const [cycleProjects,setCycleProjects]=useState([]),[cycleProject,setCycleProject]=useState('')
+ const [editingStep,setEditingStep]=useState(null),[step,setStep]=useState(blankStep),[inputs,setInputs]=useState({}),[through,setThrough]=useState(new Date(new Date().getFullYear(),11,31).toISOString().slice(0,10)),[reason,setReason]=useState(''),[reviewStep,setReviewStep]=useState(null)
+ const [cycleProjects,setCycleProjects]=useState([])
  useEffect(()=>{let alive=true;readCycle(localStorage.getItem('basmat.active.organization')).then(d=>{if(alive)setCycleProjects(d.projects||[])}).catch(e=>{if(alive&&!migrationMissing(e))setError(e)});return()=>{alive=false}},[])
  const load=async()=>{
   setError('')
@@ -32,7 +33,6 @@ export default function PPMDetails(){
  useEffect(()=>{setReviewStep(null);load()},[kind,id])
  const row=(kind==='procedure'?data?.procedures:kind==='plan'?data?.plans:data?.jobs)?.find(x=>x.id===id)
  const matchingProjects=cycleProjects.filter(p=>p.policy?.status==='active'&&p.policy.contract_id===data?.plans.find(pl=>pl.id===row?.plan_id)?.contract_id)
- const selectedProject=cycleProject||(matchingProjects.length===1?matchingProjects[0].id:'')
  const linkedOrder=data?.workOrders?.find(w=>w.id===row?.work_order_id)
  const oem=oemReference?.procedure_id===id?oemReference:null
  const importedOem=kind==='procedure'&&row?.source_type==='oem'&&!row.master_template_id
@@ -172,7 +172,9 @@ export default function PPMDetails(){
    {kind==='job'&&<>
     <NextActionCard action={nextAction} lang={lang}/>
     <div className="facility-panel"><h3>{t('actions')}</h3>
-     <StageSection completed={!!row.assigned_to} label={lang==='ar'?'الإسناد وتغيير الفني':'Assignment and technician changes'}>     {manager&&['scheduled','assigned'].includes(row.status)&&<div className="form-grid">{matchingProjects.length>0&&<Field label={lang==='ar'?'المشروع لدورة الصيانة':'Project for the maintenance cycle'}><Select value={selectedProject} onChange={setCycleProject} options={options(matchingProjects,p=>p.name)}/></Field>}<Field label={t('assignedTo')}><Select value={assignee} onChange={setAssignee} options={options(directory.filter(x=>x.organization_id===row.organization_id),x=>x.full_name||x.email)}/></Field><div className="row-actions">{button('assign',!!assignee&&(!matchingProjects.length||!!selectedProject),{user_id:assignee,project_id:selectedProject||undefined},true)}</div></div>}</StageSection>
+     <StageSection completed={!!row.assigned_to} label={lang==='ar'?'الإسناد وتغيير الفني':'Assignment and technician changes'}>
+      {manager&&['scheduled','assigned'].includes(row.status)&&<MaintenanceAssignment key={row.id} kind="ppm" record={row} people={directory} projects={matchingProjects} busy={busy} onAssign={payload=>run('assign',payload)} onRefresh={load}/>}
+     </StageSection>
      <div className="row-actions">{button('start',executor&&row.status==='assigned',{},true)}{button('complete',executor&&row.status==='in_progress',{},true)}{button('approve',approver&&row.status==='completed',{},true)}{button('close',approver&&row.status==='approved'&&!linkedOrder?.project_id,{},true)}</div>
      {manager&&row.status==='completed'&&<><Field label={t('reason')}><textarea value={reason} onChange={e=>setReason(e.target.value)}/></Field>{button('reject',reason.trim().length>=5,{reason})}</>}
      <p className="muted">{t('executionNotice')}</p>

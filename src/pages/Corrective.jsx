@@ -92,6 +92,15 @@ export default function Corrective(){
   if(['organization_id','client_id','site_id','contract_id'].includes(key)&&form[key]!==value)setCheck(null)
   setForm(f=>({...f,[key]:value,...(key==='organization_id'?{client_id:'',site_id:'',contract_id:'',asset_id:''}:key==='client_id'?{site_id:'',contract_id:'',asset_id:''}:key==='site_id'?{asset_id:''}:{})}))
  }
+ const chooseAssetFirst=id=>{
+  if(!id)return
+  const asset=data?.assets.find(a=>a.id===id&&a.status==='active'&&(!form.organization_id||a.organization_id===form.organization_id)&&can(tab==='request'?'corrective.request':'corrective.manage',a.organization_id))
+  if(!asset)return
+  const site=data.sites.find(s=>s.id===asset.site_id&&s.organization_id===asset.organization_id&&s.client_id===asset.client_id&&s.status==='active')
+  const contract=data.contracts.find(c=>c.id===site?.contract_id&&c.organization_id===asset.organization_id&&c.client_id===asset.client_id&&c.status==='active')
+  setError('');setCheck(null)
+  setForm(f=>({...f,organization_id:asset.organization_id,client_id:asset.client_id,site_id:site?.id||'',contract_id:contract?.id||'',asset_id:site?asset.id:''}))
+ }
  const opts=(rows,label)=>[{value:'',label:t('select')},...(rows||[]).map(x=>({value:x.id,label:label(x)}))]
  const name=x=>lang==='ar'?x.name_ar||x.name_en||x.name:x.name_en||x.name_ar||x.name
  const options=(key)=>{
@@ -189,11 +198,18 @@ export default function Corrective(){
     {scopeKey&&!creationStatus&&<p role="status">{lang==='ar'?'جارٍ التحقق من صلاحية الإنشاء…':'Checking work order creation access…'}</p>}
     {creationStatus==='verification_failed'&&<button type="button" className="btn secondary" onClick={()=>retryCheck(n=>n+1)}>{lang==='ar'?'إعادة التحقق':'Retry check'}</button>}
     <div className="form-grid">
+     <Field label={lang==='ar'?'اختيار المعدة أولًا (ملء البيانات المرتبطة)':'Choose asset first (fill linked details)'} wide><Select value={form.asset_id} onChange={chooseAssetFirst} options={opts(data?.assets.filter(a=>a.status==='active'&&(!form.organization_id||a.organization_id===form.organization_id)&&can(tab==='request'?'corrective.request':'corrective.manage',a.organization_id)),a=>a.asset_tag+' · '+name(a))}/></Field>
      {['organization_id','client_id','site_id','contract_id','asset_id'].map((key,i)=><CompanyField company={key==='organization_id'} key={key} label={t(({organization_id:'organization',client_id:'client',site_id:'site',contract_id:'contractNumber',asset_id:'asset'})[key])} required={i<3||(key==='asset_id'&&needsAsset)}><Select required={i<3||(key==='asset_id'&&needsAsset)} value={form[key]} onChange={v=>change(key,v)} options={options(key)} disabled={i>0&&!form[({client_id:'organization_id',site_id:'client_id',contract_id:'client_id',asset_id:'site_id'})[key]]}/></CompanyField>)}
      <Field label={t('title')} required><input required minLength={3} maxLength={250} value={form.title} onChange={e=>change('title',e.target.value)}/></Field>
      <Field label={t('priority')}><Select value={form.priority} onChange={v=>change('priority',v)} options={priorities.map(x=>({value:x,label:t(x)}))}/></Field>
      <Field label={t('description')} wide><textarea value={form.description} onChange={e=>change('description',e.target.value)}/></Field>
     </div>
+    {creationStatus&&creationStatus!=='allowed'&&creationStatus!=='asset_required'&&<div className="row-actions">
+     {creationStatus==='invalid_site'&&site_id&&can('sites.manage',organization_id)&&<Link className="btn secondary" to={'/sites?edit='+site_id} target="_blank" rel="noopener noreferrer">{lang==='ar'?'مراجعة الموقع':'Review site'}</Link>}
+     {creationStatus==='invalid_contract'&&can('contracts.view',organization_id)&&<Link className="btn secondary" to="/contracts" target="_blank" rel="noopener noreferrer">{lang==='ar'?'مراجعة العقد':'Review contract'}</Link>}
+     {creationStatus==='project_access'&&can('enterprise-access.view',organization_id)&&<Link className="btn secondary" to="/enterprise-access" target="_blank" rel="noopener noreferrer">{lang==='ar'?'مراجعة صلاحيات المشروع':'Review project access'}</Link>}
+     <button type="button" className="btn secondary" disabled={busy} onClick={async()=>{await load();retryCheck(n=>n+1)}}>{lang==='ar'?'إعادة التحقق دون فقدان النموذج':'Recheck without losing the form'}</button>
+    </div>}
     <FormActions busy={busy} disabled={!canSave} onCancel={()=>setOpen(false)}/>
    </form>
   </Dialog>

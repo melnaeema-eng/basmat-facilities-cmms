@@ -121,7 +121,7 @@ export default function TechnicianQrCamera(){
       </button>
     </div>
 
-    {error&&<div className="alert error"><MessageText value={error}/></div>}
+    {error&&<MessageText value={error}/>}
 
     {open&&<div style={{marginTop:12,textAlign:'center'}}>
       <video ref={videoRef} playsInline muted

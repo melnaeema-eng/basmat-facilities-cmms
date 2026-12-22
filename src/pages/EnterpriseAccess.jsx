@@ -38,7 +38,7 @@ export default function EnterpriseAccess(){
 
  return <section className="facility-module">
   <div className="page-head"><h1>{t('enterpriseAccessTitle')}</h1><button className="btn secondary" onClick={()=>load()}>{t('eaRefresh')}</button></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   <div className="facility-panel"><div className="form-grid">
    <CompanyField>{t('eaOrg')}<select value={org} onChange={e=>setOrg(e.target.value)}>{dir.orgs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></CompanyField>
   </div></div>

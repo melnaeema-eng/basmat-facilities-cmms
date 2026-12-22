@@ -107,7 +107,7 @@ export default function RolesPermissions(){
    <button onClick={load} disabled={busy}>تحديث</button>
   </div>
 
-  {error&&<div className="bafm-error"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   {busy&&<p>جاري التحميل...</p>}
 
   {adminAccess.can_manage&&<form className="form-grid" onSubmit={createRole} style={{marginTop:20}}><h2 className="span-2">دور مخصص للشركة | Company role</h2><label>اسم الدور بالعربية<input required minLength={2} maxLength={100} value={newRole.ar} onChange={e=>setNewRole({...newRole,ar:e.target.value})}/></label><label>Role name in English<input required minLength={2} maxLength={100} value={newRole.en} onChange={e=>setNewRole({...newRole,en:e.target.value})}/></label><button className="btn primary" disabled={busy}>إنشاء دور وتحديد صلاحياته | Create role</button></form>}

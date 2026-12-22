@@ -1,3 +1,4 @@
+import MaintenanceAssignment from './MaintenanceAssignment'
 import {useEffect,useMemo,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
@@ -15,7 +16,6 @@ export default function GuidedDevicePPM({data,onRefresh}){
  const [procedureId,setProcedureId]=useState('')
  const [jobId,setJobId]=useState('')
  const [directory,setDirectory]=useState([])
- const [assignee,setAssignee]=useState('')
  const [packages,setPackages]=useState([])
  const [attachments,setAttachments]=useState([])
  const [draft,setDraft]=useState({})
@@ -166,12 +166,7 @@ export default function GuidedDevicePPM({data,onRefresh}){
     <Link to={'/ppm/job/'+job.id}>{tr('التفاصيل الكاملة','Full details')}</Link>
    </div>
 
-   {manager&&['scheduled','assigned'].includes(job.status)&&<div className="form-grid" style={{marginTop:10}}>
-    <Field label={tr('تعيين الفني','Assign technician')}>
-     <Select value={assignee} onChange={setAssignee} options={[{value:'',label:tr('اختر الفني','Select technician')},...directory.filter(x=>x.organization_id===job.organization_id).map(x=>({value:x.id,label:x.full_name||x.email}))]}/>
-    </Field>
-    <div className="row-actions" style={{alignItems:'end'}}><button className="btn primary" disabled={busy||!assignee} onClick={()=>act('assign',{user_id:assignee})}>{tr('تعيين','Assign')}</button></div>
-   </div>}
+   {manager&&['scheduled','assigned'].includes(job.status)&&<MaintenanceAssignment key={job.id} kind="ppm" record={job} people={directory} busy={busy} onAssign={payload=>act('assign',payload)} onRefresh={async()=>{await onRefresh?.();await loadAux()}} detailsUrl={'/ppm/job/'+job.id}/>}
 
    <div className="row-actions" style={{marginTop:10}}>
     {executor&&job.status==='assigned'&&<button className="btn primary" disabled={busy} onClick={()=>act('start')}>{tr('بدء التنفيذ','Start execution')}</button>}

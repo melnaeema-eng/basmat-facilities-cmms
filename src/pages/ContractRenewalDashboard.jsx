@@ -43,7 +43,7 @@ export default function ContractRenewalDashboard(){
    <div><h1>{t('contractRenewalCenter')}</h1></div>
    <button className="btn secondary" onClick={load} disabled={busy}>{t('contractRenewalRefresh')}</button>
   </div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
 
   <div className="facility-panel">
    <div className="form-grid">

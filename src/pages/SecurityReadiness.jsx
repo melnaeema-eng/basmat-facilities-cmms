@@ -109,7 +109,7 @@ export default function SecurityReadiness(){
    <button className="btn secondary" onClick={load} disabled={busy}>{busy?'…':t('secRefresh')}</button>
   </div>
 
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
 
   <div className={`facility-panel security-hero status-${overall}`}>
    <div>

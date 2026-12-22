@@ -36,7 +36,7 @@ export default function Login() {
         <form onSubmit={submit} className="form-grid one">
           <label>{t('email')}<input type="email" autoComplete="username" required value={form.email} onChange={e=>setForm({...form,email:e.target.value})} /></label>
           <label>{t('password')}<input type="password" autoComplete="current-password" required value={form.password} onChange={e=>setForm({...form,password:e.target.value})} /></label>
-          {error && <div className="alert error"><MessageText value={error}/></div>}
+          {error && <MessageText value={error}/>}
           <button className="btn primary" disabled={busy}>{busy ? t('signingIn') : t('signIn')}</button>
           <button type="button" className="btn secondary" onClick={()=>setLang(lang==='ar'?'en':'ar')}>{t('language')}</button>
         </form>

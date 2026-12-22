@@ -1,3 +1,4 @@
+import MaintenanceAssignment from '../components/MaintenanceAssignment'
 import WorkOrderStock from '../components/WorkOrderStock'
 import {NextActionCard,StageSection} from '../components/MaintenanceFocus'
 import {maintenanceAction} from '../lib/maintenanceFocus'
@@ -56,7 +57,7 @@ export default function CorrectiveDetails(){
    {kind==='request'?<div className="facility-panel"><h3>{t('actions')}</h3>{manager&&['submitted','triaged','converted'].includes(row.status)&&<><div className="form-grid"><Field label={t('priority')}><Select value={form.priority||row.priority} onChange={v=>set('priority',v)} options={priorities.map(x=>({value:x,label:t(x)}))}/></Field></div><div className="row-actions">{button('triage',row.status==='submitted',{priority:form.priority||row.priority})}{button('convert',true,{},true)}</div></>}{manager&&['submitted','triaged'].includes(row.status)&&<><Field label={t('reason')}><textarea disabled={busy||!(kind==='request'?manager&&['submitted','triaged'].includes(row.status):(manager||executor)&&['assigned','accepted','in_progress'].includes(row.status)||manager&&['draft','on_hold','completed'].includes(row.status)||approver&&['approved','closed'].includes(row.status))} value={form.reason} onChange={e=>set('reason',e.target.value)}/></Field><div className="row-actions">{button('reject',true,{reason:form.reason})}{button('cancel',true,{reason:form.reason})}</div></>}</div>:
    <>
     <StageSection completed={assigned.length>0} label={lang==='ar'?'الإسناد السابق وتعديله':'Assignment history and changes'}>    <div className="facility-panel"><h3>{t('assignedTo')}</h3><p>{assigned.map(a=>data.staff.find(x=>x.id===a.user_id&&x.organization_id===row.organization_id)?.full_name||(lang==='ar'?'فني مسند':'Assigned technician')).join('، ')||t('noAssignee')}</p>
-     {manager&&['draft','assigned'].includes(row.status)&&<div className="form-grid"><Field label={t('technician')}><Select value={form.user_id} onChange={v=>set('user_id',v)} options={[{value:'',label:t('select')},...data.staff.filter(x=>x.status==='active'&&x.organization_id===row.organization_id).map(x=>({value:x.id,label:x.full_name||x.email}))]}/></Field><label><input type="checkbox" checked={form.replace} onChange={e=>set('replace',e.target.checked)}/>{t('replaceAssignments')}</label><div className="row-actions">{button('assign',!!form.user_id,{user_id:form.user_id,replace:form.replace},true)}</div></div>}
+     {manager&&['draft','assigned'].includes(row.status)&&<MaintenanceAssignment key={row.id} kind="corrective" record={row} people={data.staff} busy={busy} onAssign={payload=>run('assign',payload)} onRefresh={load}/>}
     </div>
 </StageSection>
     <div className="facility-panel"><h3>{t('actions')}</h3><div className="row-actions">

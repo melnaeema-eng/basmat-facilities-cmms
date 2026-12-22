@@ -129,7 +129,7 @@ export default function QrAssetScanner(){
    </div>
   </div>
 
-  {error&&<div className="alert error"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
 
   <div className="facility-panel">
    <div className="row-actions" style={{gap:10,flexWrap:'wrap'}}>

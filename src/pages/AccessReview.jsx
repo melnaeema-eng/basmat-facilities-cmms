@@ -38,7 +38,7 @@ export default function AccessReview(){
 
  return <section className="facility-module">
   <div className="page-head"><div><h1>{t('accessReviewTitle')}</h1><p className="muted">{t('accessReviewWorkflow')}</p></div><div className="form-actions"><button className="btn secondary" onClick={load}>{t('arRefresh')}</button><button className="btn secondary" onClick={()=>{setBusy(true);processExpiredAccess().then(load).catch(e=>setError(e)).finally(()=>setBusy(false))}}>{t('arProcessExpired')}</button></div></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   <div className="security-mini-grid"><div><span>{t('arPending')}</span><strong>{s.pending_requests||0}</strong></div><div><span>{t('arActiveScopes')}</span><strong>{s.active_scopes||0}</strong></div><div><span>{t('arExpiring')}</span><strong>{s.temporary_expiring_30d||0}</strong></div><div><span>{t('arExpired')}</span><strong>{s.expired_active||0}</strong></div></div>
 
   <div className="facility-panel"><CompanyField>{t('arOrg')}<select value={org} onChange={e=>setOrg(e.target.value)}>{dir.orgs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></CompanyField></div>

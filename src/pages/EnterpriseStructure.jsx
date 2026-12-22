@@ -41,7 +41,7 @@ export default function EnterpriseStructure(){
 
  return <section className="facility-module">
   <div className="page-head"><h1>{t('enterpriseStructureTitle')}</h1><div className="row-actions"><CompanyAdminOnly><button className="btn secondary" type="button" onClick={()=>window.location.href='/facility-reference-library'}>مكتبة المرافق | Facilities Library</button></CompanyAdminOnly><button className="btn secondary" onClick={()=>load()}>{t('esRefresh')}</button></div></div>
-  {error&&<div className="facility-panel" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   <div className="facility-panel"><div className="form-grid"><CompanyField>{t('esOrg')}<select value={org} onChange={e=>setOrg(e.target.value)}>{dir.orgs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></CompanyField></div><button className="btn secondary" onClick={()=>run(()=>seedServiceLines(org))}>{t('esSeed')}</button></div>
 
   <form className="facility-panel" onSubmit={submitProject}><h2>{t('esNewProject')}</h2><div className="form-grid">

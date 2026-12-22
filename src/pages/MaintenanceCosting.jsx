@@ -48,7 +48,7 @@ function CompanyCosting({org}){
    <button className="btn secondary" disabled={busy} onClick={load}>{t('costingRefresh')}</button>
   </div></div>
   <p>{L('تُحتسب التكلفة الداخلية من ساعات العمل والمواد المصروفة والمصاريف المسجلة. تُسعّر المطالبة من بنود العقد داخل المستخلص.','Internal cost uses labor logs, consumed materials and recorded expenses. Statement claims use contract prices.')}</p>
-  {error&&<div className="alert error" role="alert"><MessageText value={error}/></div>}
+  {error&&<MessageText value={error}/>}
   {notice&&<div className="alert success" role="status"><MessageText value={notice} kind="success"/></div>}
   {!data&&!error&&<p role="status">{L('جارٍ تحميل تكاليف الصيانة…','Loading maintenance costs…')}</p>}
   {data&&<>
