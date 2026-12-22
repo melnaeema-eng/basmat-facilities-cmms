@@ -1,5 +1,11 @@
 // Presentation only: never change the original database error, its code, or access checks.
 const rules = [
+ [/asset location creation permission required/i,'إضافة موقع داخلي تتطلب صلاحية إدارة هذا الأصل وعضوية نشطة في شركته.','Adding an internal location requires management access to this asset and active company membership.'],
+ [/asset must belong to an active site/i,'يجب أن يكون الأصل مرتبطًا بموقع نشط قبل إضافة المواقع الداخلية.','The asset must belong to an active site before adding internal locations.'],
+ [/invalid internal location details/i,'اختر المستوى والموقع الأب وأدخل اسمًا صحيحًا.','Select the level and parent and enter a valid name.'],
+ [/internal location parent is outside the asset site or inactive/i,'الموقع الأب غير نشط أو خارج موقع هذا الأصل. اختر موقعًا تابعًا للأصل.','The parent location is inactive or outside this asset site. Select a location within the asset site.'],
+ [/matching internal location is inactive/i,'يوجد موقع بالاسم نفسه لكنه غير نشط. اطلب من مسؤول المواقع إعادة تفعيله.','A matching location is inactive. Ask the location administrator to restore it.'],
+
  [/active approved missing part request required/i,'الطلب غير معتمد أو أمر العمل لم يعد مفتوحًا. راجع حالة الطلب.','The request is not approved or the work order is no longer active. Check its status.'],
  [/independent maintenance approval required/i,'يجب أن يراجع الطلب مشرف مخوّل غير مقدّم الطلب.','An authorized supervisor other than the requester must review the request.'],
  [/select an active catalog part/i,'اختر صنفًا نشطًا من قائمة مستودع الشركة.','Select an active catalog item from the company warehouse.'],

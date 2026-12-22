@@ -47,7 +47,7 @@ export default function AssetEditor({record,data,initial={},librarySelection=nul
  const locationFields={buildings:'building_id',floors:'floor_id',zones:'zone_id',rooms:'room_id'}
  const resetBelow=key=>levels.slice(levels.findIndex(l=>l.key===key)+1).map(l=>locationFields[l.key])
  const chooseLocation=(key,id)=>{setForm(f=>({...f,[locationFields[key]]:id,...Object.fromEntries(resetBelow(key).map(k=>[k,'']))}));setLocationDraft(null)}
- const canAddLocation=can('locations.manage',form.organization_id)&&!!form.site_id
+ const canAddLocation=!!form.site_id&&(can('locations.manage',form.organization_id)|| (!!record?.id&&can('assets.manage',form.organization_id)))
  async function refreshLocations(){
   if(!form.site_id||locationBusy)return
   setLocationBusy(true);setError('')
@@ -67,13 +67,20 @@ export default function AssetEditor({record,data,initial={},librarySelection=nul
   const same=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase()
   setLocationBusy(true);setError('')
   try{
+   let row
+   if(record?.id&&!can('locations.manage',form.organization_id)){
+    const {data:item,error:rpcError}=await supabase.rpc('bf_asset_inline_location',{p_asset:record.id,p_level:config.key,p_parent:parent,p_name_ar:ar,p_name_en:en,p_floor_no:config.key==='floors'&&locationDraft.number!==''?Number(locationDraft.number):null})
+    if(rpcError)throw rpcError
+    row=item
+   }else{
    const {data:existing,error:readError}=await supabase.from(tables[config.key]).select('*').eq('organization_id',form.organization_id).eq('site_id',form.site_id).eq(config.parent,parent)
    if(readError)throw readError
-   let row=(existing||[]).find(r=>r.status==='active'&&((ar&&same(r.name_ar,ar))||(en&&same(r.name_en,en))))
+   row=(existing||[]).find(r=>r.status==='active'&&((ar&&same(r.name_ar,ar))||(en&&same(r.name_en,en))))
    if(!row){
     const payload={organization_id:form.organization_id,site_id:form.site_id,[config.parent]:parent,name:en||ar,name_ar:ar||en,name_en:en||ar,status:'active'}
     if(config.key==='floors'&&locationDraft.number!=='')payload.level_no=Number(locationDraft.number)
     row=await save(tables[config.key],payload)
+   }
    }
    setLocalLocations(old=>({...old,[config.key]:[...(old[config.key]||[]).filter(x=>x.id!==row.id),row]}))
    chooseLocation(config.key,row.id)
@@ -227,7 +234,7 @@ export default function AssetEditor({record,data,initial={},librarySelection=nul
    <p className="muted">{L('يكفي اسم واحد. يحفظ الموقع ويختاره تلقائيًا دون إغلاق تعديل الأصل.','One name is sufficient. The location is saved and selected without closing the asset editor.')}</p>
    <div className="row-actions"><button type="button" className="btn primary" disabled={locationBusy||(!locationDraft.ar.trim()&&!locationDraft.en.trim())} onClick={addLocation}>{L('حفظ واختيار','Save and select')}</button><button type="button" className="btn secondary" disabled={locationBusy} onClick={()=>setLocationDraft(null)}>{t('cancel')}</button></div>
   </div>}
-  <div className="row-actions span-2"><button type="button" className="btn secondary" disabled={locationBusy||!form.site_id} onClick={refreshLocations}>{L('تحديث المواقع','Refresh locations')}</button>{!canAddLocation&&form.site_id&&<span className="muted">{L('إضافة موقع تحتاج صلاحية إدارة المواقع الداخلية. بعد إضافته يمكنك تحديث القائمة دون مغادرة هذا النموذج.','Adding a location requires location management access. Refresh the list here after it is added.')}</span>}</div>
+  <div className="row-actions span-2"><button type="button" className="btn secondary" disabled={locationBusy||!form.site_id} onClick={refreshLocations}>{L('تحديث المواقع','Refresh locations')}</button>{!canAddLocation&&form.site_id&&<span className="muted">{L('يمكن إضافة موقع داخلي عند تعديل أصل مخوّل بإدارته، أو بصلاحية إدارة المواقع الداخلية. يمكنك تحديث القائمة هنا.','Adding a location requires an existing asset you can manage, or location management access. Refresh the list here after it is added.')}</span>}</div>
   {choice('parent_asset_id','parentAsset',parents)}
   <div className="form-section"><h3>{t('assetDetails')}</h3></div>
   {textFields.slice(1,5).map(k=>input(k,k))}
