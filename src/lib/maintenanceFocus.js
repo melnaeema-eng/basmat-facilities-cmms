@@ -2,7 +2,7 @@ const messages={
  assign:['إسناد الفني','Assign a technician'], accept:['قبول أمر العمل','Accept the work order'], start:['بدء التنفيذ','Start maintenance'],
  execute:['تنفيذ الصيانة وتسجيل النتائج','Perform maintenance and record results'], submit:['إرسال الإنجاز للمراجعة','Submit completed work for review'], review:['مراجعة واعتماد الإنجاز','Review and approve completed work'],
  resume:['معالجة سبب التعليق واستئناف العمل','Resolve the hold and resume work'], close:['إغلاق أمر العمل','Close the work order'], dossier:['متابعة الاعتمادات وشهادة الإنجاز والمستخلص','Continue approvals, certificate and statement'],
- closed:['اكتمل إغلاق العمل','Work closed'], cancelled:['العمل ملغى','Work cancelled'], triage:['مراجعة البلاغ','Review the request'], convert:['تحويل البلاغ إلى أمر عمل','Convert the request to a work order'], converted:['متابعة أمر العمل المرتبط','Continue the linked work order'], unknown:['مراجعة حالة العمل','Review work status']
+ qaFailed:['إعادة النتائج الفاشلة للتصحيح','Return failed results for correction'], missingSteps:['إضافة خطوات معتمدة لخطة الصيانة','Resolve missing approved maintenance steps'], closed:['اكتمل إغلاق العمل','Work closed'], cancelled:['العمل ملغى','Work cancelled'], triage:['مراجعة البلاغ','Review the request'], convert:['تحويل البلاغ إلى أمر عمل','Convert the request to a work order'], converted:['متابعة أمر العمل المرتبط','Continue the linked work order'], unknown:['مراجعة حالة العمل','Review work status']
 }
 export function maintenanceAction({kind,status,approvalStatus,assigned=false,technician='',lang='ar',integrated=false,steps=[],results=[]}){
  const ar=lang==='ar',l=(a,e)=>ar?a:e
@@ -16,9 +16,10 @@ export function maintenanceAction({kind,status,approvalStatus,assigned=false,tec
  else if(status==='on_hold'){key='resume';responsible=tech}
  else if(status==='in_progress'){
   key='execute';responsible=tech
-  if(kind==='ppm'&&steps.length&&checklistFocus(steps,results).next===null)key='submit'
+  if(kind==='ppm'&&!steps.length){key='missingSteps';responsible=l('مشرف الصيانة','Maintenance supervisor')}
+  else if(kind==='ppm'&&checklistFocus(steps,results).next===null)key='submit'
  }
- else if(status==='completed')key=kind!=='ppm'&&approvalStatus!=='pending'?'submit':'review'
+ else if(status==='completed')key=kind==='ppm'&&checklistFocus(steps,results).failed.length?'qaFailed':kind!=='ppm'&&approvalStatus!=='pending'?'submit':'review'
  else if(status==='approved')key=integrated?'dossier':'close'
  let title=messages[key][ar?0:1]
  if(key==='execute'&&kind==='ppm'){

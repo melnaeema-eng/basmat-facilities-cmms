@@ -54,9 +54,9 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false,st
   finally{setBusy(false)}
  }
  const upload=async e=>{
-  e.preventDefault();if(!allowed||busy||!file||!ownVisit)return
+  e.preventDefault();if(!allowed||busy||!file||!recordVisit)return
   setBusy(true);setError('');setSuccess('')
-  try{await uploadEvidence(wo,ownVisit.id,file,caption);setFile(null);setCaption('');await load();setSuccess(t('saved'))}
+  try{await uploadEvidence(wo,recordVisit.id,file,caption);setFile(null);setCaption('');await load();setSuccess(t('saved'))}
   catch(e){setError(e)}finally{setBusy(false)}
  }
  const openFile=async id=>{
@@ -71,6 +71,11 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false,st
  const allowed=executor&&['accepted','in_progress'].includes(workOrder.status)
  const canCloseVisit=Boolean(ownVisit&&(executor||manager))
  const visitState=fieldVisitState(data,user?.id,allowed)
+ const recordVisit=ownVisit||(data?.recovery&&visitState.mode==='finished'?visitState.latest:null)
+ const openTab=key=>{
+  setTab(key)
+  if(key==='labor'&&recordVisit&&!labor.activity)setLabor({started_at:localDateTime(recordVisit.started_at),ended_at:localDateTime(recordVisit.finished_at||new Date()),activity:''})
+ }
  return <div className="facility-panel">
   <div className="page-head"><h2>{t('fieldOperations')}</h2><button type="button" className="btn secondary" onClick={load}>{t('refresh')}</button></div>
   <Notice error={error} success={success}/>
@@ -83,7 +88,7 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false,st
   <WorkOrderSpareParts key={wo} workOrder={workOrder} onSnapshot={onSpareState} refreshKey={spareRefreshKey}/>
   <p className="muted">{t('fieldNotice')}</p>
   <div className="row-actions">
-   {[['visits','fieldVisits'],['labor','fieldLabor'],['evidence','fieldEvidence']].map(([key,label])=><button type="button" key={key} className={'btn '+(tab===key?'primary':'secondary')} onClick={()=>setTab(key)}>{t(label)}</button>)}
+   {[['visits','fieldVisits'],['labor','fieldLabor'],['evidence','fieldEvidence']].map(([key,label])=><button type="button" key={key} className={'btn '+(tab===key?'primary':'secondary')} onClick={()=>openTab(key)}>{t(label)}</button>)}
   </div>
   {manager&&!data?.requirements&&!['completed','approved','closed','cancelled'].includes(workOrder.status)&&<div className="facility-panel">
    <h3>{t('fieldControls')}</h3><p className="muted">{t('fieldGateNotice')}</p>
@@ -97,6 +102,8 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false,st
     <strong>{t('fieldVisitFinished')}</strong> · {visitState.latest.visit_number}
     <p>{t(visitState.missing.length?'fieldVisitMissing':'fieldVisitContinueHint')}</p>
     {visitState.missing.length>0&&<ul>{visitState.missing.map(k=><li key={k}>{t(({visits:'fieldOpenVisitRemaining',labor:'fieldLaborRemaining',evidence:'fieldEvidenceRemaining'})[k])}</li>)}</ul>}
+    {data?.recovery&&<div className="row-actions">{visitState.missing.includes('labor')&&<button type="button" className="btn primary" onClick={()=>openTab('labor')}>{t('recordLabor')}</button>}{visitState.missing.includes('evidence')&&<button type="button" className="btn primary" onClick={()=>openTab('evidence')}>{t('uploadEvidence')}</button>}</div>}
+    {visitState.missing.length>0&&!data?.recovery&&<p>{lang==='ar'?'يتطلب استكمال بيانات الزيارة المنتهية تحديث خدمة النظام. لا تبدأ زيارة وهمية.':'Completing missing records for a finished visit requires a server update. Do not start a fictitious visit.'}</p>}
     {visitState.missing.length===0&&onContinue&&<button type="button" className="btn primary" disabled={busy} onClick={()=>onContinue(visitState.latest)}>{t('fieldContinueReport')}</button>}
     <details style={{marginTop:'12px'}}><summary>{t('fieldFollowUp')}</summary>
      <p>{t('fieldFollowUpHint')}</p>
@@ -125,7 +132,8 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false,st
   </>}
   {tab==='labor'&&<>
    <p className="muted">{t('laborNotice')}</p>
-   {ownVisit&&<form className="facility-form" onSubmit={e=>{e.preventDefault();run('labor',ownVisit.id,{...labor,started_at:new Date(labor.started_at).toISOString(),ended_at:new Date(labor.ended_at).toISOString()})}}>
+   {recordVisit?.status==='finished'&&<p>{lang==='ar'?'سجّل ساعات العمل الفعلية داخل فترة الزيارة المنتهية فقط.':'Record only actual hours within the finished visit.'} {recordVisit.visit_number}</p>}
+   {recordVisit&&<form className="facility-form" onSubmit={e=>{e.preventDefault();run('labor',recordVisit.id,{...labor,started_at:new Date(labor.started_at).toISOString(),ended_at:new Date(labor.ended_at).toISOString()})}}>
     <fieldset disabled={!allowed||busy} style={{border:0,padding:0,margin:0,minWidth:0}}><div className="form-grid">
      <Field label={t('startedAt')} required><input type="datetime-local" step="1" required value={labor.started_at} onChange={e=>setLabor(f=>({...f,started_at:e.target.value}))}/></Field>
      <Field label={t('endedAt')} required><input type="datetime-local" step="1" required value={labor.ended_at} onChange={e=>setLabor(f=>({...f,ended_at:e.target.value}))}/></Field>
@@ -140,7 +148,7 @@ export default function FieldOperations({workOrder,onRefresh,canExecute=false,st
   </>}
   {tab==='evidence'&&<>
    <p className="muted">{t('evidenceNotice')}</p>
-   {ownVisit&&<form className="facility-form" onSubmit={upload}>
+   {recordVisit&&<form className="facility-form" onSubmit={upload}>
     <fieldset disabled={!allowed||busy} style={{border:0,padding:0,margin:0,minWidth:0}}><Field label={t('file')} required><input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" required onChange={e=>setFile(e.target.files?.[0]||null)}/></Field>
     <Field label={t('caption')}><input value={caption} onChange={e=>setCaption(e.target.value)}/></Field>
     <button className="btn primary" disabled={busy||!file}>{t('uploadEvidence')}</button></fieldset>

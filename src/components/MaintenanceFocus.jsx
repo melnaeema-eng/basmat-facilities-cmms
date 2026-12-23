@@ -9,6 +9,17 @@ export function NextActionCard({action,lang='ar',children}){
   {children}
  </div>
 }
+// Navigate within the actual record without changing its data or losing the draft.
+export function focusMaintenanceSection(id){
+ const element=document.getElementById(id)
+ if(!element)return
+ for(let parent=element.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true
+ element.scrollIntoView({behavior:'smooth',block:'start'})
+ element.focus({preventScroll:true})
+}
+export function FocusSectionButton({target,lang='ar',label}){
+ return <button type="button" className="btn primary" onClick={()=>focusMaintenanceSection(target)}>{label||(lang==='ar'?'انتقل للإجراء المطلوب':'Go to next action')}</button>
+}
 export function StageSection({completed=false,label,children}){
  return completed?<details className="maintenance-history"><summary>{label}</summary>{children}</details>:<>{children}</>
 }

@@ -74,7 +74,7 @@ export default function Corrective(){
   return source.filter(x=>{
    if(filter&&x.status!==filter)return false
    if(query&&![x.title,x.request_number,x.work_order_number,x.description].join(' ').toLowerCase().includes(query.toLowerCase()))return false
-   if(scope==='all')return true
+   if(filter||scope==='all')return true
    if(tab==='request'){
     if(scope==='submitted'||scope==='triaged')return x.status===scope
     if(scope==='critical')return x.priority==='P1'&&!closedRequest.has(x.status)
@@ -171,8 +171,8 @@ export default function Corrective(){
   <Notice error={open?'':error} success={success}/>
 
   <div className="row-actions module-tabs">
-   <button className={'btn '+(tab==='work_order'?'primary':'secondary')} onClick={()=>{setTab('work_order');setFilter('');setScope('attention')}}>{t('workOrders')} ({data?.workOrders.length||0})</button>
-   <button className={'btn '+(tab==='request'?'primary':'secondary')} onClick={()=>{setTab('request');setFilter('');setScope('attention')}}>{t('serviceRequests')} ({data?.requests.length||0})</button>
+   <button className={'btn '+(tab==='work_order'?'primary':'secondary')} onClick={()=>{setTab('work_order');setFilter('');setQuery('');setScope('all')}}>{t('workOrders')} ({data?.workOrders.length||0})</button>
+   <button className={'btn '+(tab==='request'?'primary':'secondary')} onClick={()=>{setTab('request');setFilter('');setQuery('');setScope('all')}}>{t('serviceRequests')} ({data?.requests.length||0})</button>
   </div>
 
   <div className="ops-summary-grid">
@@ -183,8 +183,8 @@ export default function Corrective(){
 
   <div className="facility-panel filter-grid">
    <Field label={t('search')}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('searchWorkPlaceholder')}/></Field>
-   <Field label={t('status')}><Select value={filter} onChange={setFilter} options={[{value:'',label:t('all')},...(tab==='request'?['submitted','triaged','converted','rejected','cancelled']:['draft','assigned','accepted','in_progress','on_hold','completed','approved','closed','cancelled']).map(x=>({value:x,label:t(x)}))]}/></Field>
-   <Field label={t('view')}><Select value={scope} onChange={setScope} options={(tab==='request'?[
+   <Field label={t('status')}><Select value={filter} onChange={v=>{setFilter(v);setScope('all')}} options={[{value:'',label:t('all')},...(tab==='request'?['submitted','triaged','converted','rejected','cancelled']:['draft','assigned','accepted','in_progress','on_hold','completed','approved','closed','cancelled']).map(x=>({value:x,label:t(x)}))]}/></Field>
+   <Field label={t('view')}><Select value={scope} onChange={v=>{setScope(v);setFilter('')}} options={(tab==='request'?[
     ['attention','openOnly'],['critical','criticalItems'],['submitted','awaitingTriage'],['triaged','triagedItems'],['all','allRecords']
    ]:[
     ['attention','openOnly'],['mine','myActiveWork'],['critical','criticalItems'],['breached','slaBreached'],['qa','awaitingQa'],['all','allRecords']

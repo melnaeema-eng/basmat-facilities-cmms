@@ -40,3 +40,13 @@ test('The integrated review client calls the ACL-aware endpoint',()=>{
  const source=readFileSync(new URL('../src/lib/maintenanceCycle.js',import.meta.url),'utf8')
  assert.match(source,/decideApproval.*cycleRpc\('bf44_approval_action'/)
 })
+
+test('Current stage follows assignment, acceptance and outstanding owner approval',()=>{
+ const d={work_order:{id:'w',status:'draft'},policy:{consultant_reviewer:'c'}}
+ const stage=()=>cycleSteps(d).find(s=>s.current)?.key
+ assert.equal(stage(),'assignment')
+ d.work_order.status='assigned';assert.equal(stage(),'acceptance')
+ d.work_order.status='completed';assert.equal(stage(),'internal')
+ d.work_order.status='approved';d.report={};d.approvals=[{reviewer_type:'consultant',round:1,status:'approved'}]
+ assert.equal(stage(),'owner')
+})

@@ -37,7 +37,8 @@ export async function loadField(wo){
  for(let i=0;i<personIds.length;i+=100){
   try{const {data,error}=await supabase.from('bf_profiles').select('id,full_name').in('id',personIds.slice(i,i+100));if(!error)people.push(...(data||[]))}catch{/* Authorized staff/current profile fallback. */}
  }
- return {visits,labor,evidence,events,requirements,materials,people}
+ const recovery=await supabase.rpc('bf9_finished_visit_recovery_available').then(r=>!r.error&&r.data===true).catch(()=>false)
+ return {visits,labor,evidence,events,requirements,materials,people,recovery}
 }
 export async function uploadEvidence(wo,visit,file,caption=''){
  const allowed=['image/jpeg','image/png','image/webp','application/pdf']

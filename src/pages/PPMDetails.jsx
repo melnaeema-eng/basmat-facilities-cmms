@@ -2,7 +2,7 @@ import MaintenanceAssignment from '../components/MaintenanceAssignment'
 import {supabase} from '../lib/supabaseClient'
 import {medicalOemAction} from '../components/MedicalOemProcedure'
 import {emitNotificationRefresh} from '../lib/notifications'
-import {NextActionCard,StageSection} from '../components/MaintenanceFocus'
+import {NextActionCard,StageSection,FocusSectionButton} from '../components/MaintenanceFocus'
 import {maintenanceAction,checklistFocus} from '../lib/maintenanceFocus'
 import {readCycle,migrationMissing} from '../lib/maintenanceCycle'
 import {useEffect,useState} from 'react'
@@ -145,7 +145,7 @@ export default function PPMDetails(){
     </div>}
 
 
-    <div className="facility-panel"><h3>{t('checklist')}</h3>
+    <div className="facility-panel maintenance-focus-target" id={'ppm-checklist-'+id} tabIndex={-1}><h3>{t('checklist')}</h3>
      {steps.map(s=><div key={s.id} className="facility-panel" style={{marginBlock:'12px'}}><strong>{s.seq}. {name({name_ar:s.title_ar,name_en:s.title_en})}</strong><p>{lang==='ar'?s.instructions_ar:s.instructions_en}</p>{details([['taskType',t(s.task_type)],['responseType',t(s.response_type)],['required',s.required?'✓':'—'],['unit',s.unit],['minValue',s.min_value],['maxValue',s.max_value],['safetyNotes',s.safety_notes],['tools',s.tools],['materials',s.materials],['reference',s.reference]])}{manager&&row.status==='draft'&&<div className="row-actions"><button className="btn xs secondary" onClick={()=>editStep(s)}>{t('editStep')}</button><button className="btn xs danger-soft" onClick={()=>deleteStep(s)}>{t('deleteStep')}</button></div>}</div>)}
      {!steps.length&&<p>{t('noData')}</p>}
      {manager&&row.status==='draft'&&<form className="facility-form" onSubmit={stepForm}><h3>{t(editingStep?'editStep':'addStep')}</h3><div className="form-grid">
@@ -170,12 +170,17 @@ export default function PPMDetails(){
     <div className="facility-panel"><h3>{t('ppmJobs')}</h3>{data.jobs.filter(x=>x.plan_id===id).sort((a,b)=>a.due_date.localeCompare(b.due_date)).map(j=><div key={j.id} className="row-actions" style={{padding:'8px 0'}}><Link to={'/ppm/job/'+j.id}>{j.job_number}</Link><span>{j.due_date}</span><Status value={j.status}/></div>)}</div>
    </>}
    {kind==='job'&&<>
-    <NextActionCard action={nextAction} lang={lang}/>
-    <div className="facility-panel"><h3>{t('actions')}</h3>
-     <StageSection completed={!!row.assigned_to} label={lang==='ar'?'الإسناد وتغيير الفني':'Assignment and technician changes'}>
-      {manager&&['scheduled','assigned'].includes(row.status)&&<MaintenanceAssignment key={row.id} kind="ppm" record={row} people={directory} projects={matchingProjects} busy={busy} onAssign={payload=>run('assign',payload)} onRefresh={load}/>}
+    <NextActionCard action={nextAction} lang={lang}>
+     <div className="row-actions">
+      {nextAction?.key==='dossier'&&row.work_order_id?<Link className="btn primary" to={'/maintenance-cycle/'+row.work_order_id}>{lang==='ar'?'استكمال الاعتمادات والمستخلص':'Continue approvals and statement'}</Link>:nextAction?.key==='missingSteps'?<Link className="btn secondary" to={'/ppm/plan/'+row.plan_id}>{lang==='ar'?'مراجعة خطة الصيانة والإجراء':'Review maintenance plan and procedure'}</Link>:nextAction?.key==='assign'&&manager?<FocusSectionButton target={'ppm-assignment-'+id} lang={lang}/>:nextAction?.key==='execute'&&executor?<FocusSectionButton target={'ppm-checklist-'+id} lang={lang}/>:nextAction?.key==='qaFailed'&&manager?<FocusSectionButton target={'ppm-actions-'+id} lang={lang} label={lang==='ar'?'مراجعة النتائج وإعادتها للتصحيح':'Review and return failed results'}/>:((['start','submit'].includes(nextAction?.key)&&executor)||(['review','close'].includes(nextAction?.key)&&approver))?<FocusSectionButton target={'ppm-actions-'+id} lang={lang}/>:!nextAction?.terminal&&<p>{lang==='ar'?'بانتظار المسؤول المخوّل بالإجراء.':'Waiting for the authorized responsible person.'}</p>}
+     </div>
+    </NextActionCard>
+    {row.work_order_id&&<div className="row-actions"><Link className="btn secondary" to={'/corrective/work_order/'+row.work_order_id}>{lang==='ar'?'الزيارات وقطع الغيار وساعات العمل':'Visits, spare parts and labor'}</Link></div>}
+    <div className="facility-panel maintenance-focus-target" id={'ppm-actions-'+id} tabIndex={-1}><h3>{t('actions')}</h3>
+     <StageSection completed={!!row.assigned_to&&nextAction?.key!=='assign'} label={lang==='ar'?'الإسناد وتغيير الفني':'Assignment and technician changes'}>
+      <div id={'ppm-assignment-'+id} tabIndex={-1} className="maintenance-focus-target">{manager&&['scheduled','assigned'].includes(row.status)&&<MaintenanceAssignment key={row.id} kind="ppm" record={row} people={directory} projects={matchingProjects} busy={busy} onAssign={payload=>run('assign',payload)} onRefresh={load}/>}</div>
      </StageSection>
-     <div className="row-actions">{button('start',executor&&row.status==='assigned',{},true)}{button('complete',executor&&row.status==='in_progress',{},true)}{button('approve',approver&&row.status==='completed',{},true)}{button('close',approver&&row.status==='approved'&&!linkedOrder?.project_id,{},true)}</div>
+     <div className="row-actions">{button('start',executor&&row.status==='assigned',{},true)}{button('complete',executor&&row.status==='in_progress'&&steps.length>0&&!focus.next,{},true)}{button('approve',approver&&row.status==='completed'&&!focus.failed.length&&row.assigned_to!==user?.id,{},true)}{button('close',approver&&row.status==='approved'&&!linkedOrder?.project_id,{},true)}</div>
      {manager&&row.status==='completed'&&<><Field label={t('reason')}><textarea value={reason} onChange={e=>setReason(e.target.value)}/></Field>{button('reject',reason.trim().length>=5,{reason})}</>}
      <p className="muted">{t('executionNotice')}</p>
     </div>
