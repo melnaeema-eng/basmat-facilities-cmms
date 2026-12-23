@@ -404,6 +404,7 @@ export const modules = [
     "group": "insights",
     "nav": false
   },
+  {"path":"/document-upload","page":"DocumentControl","permission":"document-control.manage","en":"Documents & upload","ar":"المستندات ورفع الملفات","icon":"folder","group":"assurance","nav":false},
   {
     "path": "/document-control",
     "page": "DocumentControl",
