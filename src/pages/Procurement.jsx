@@ -2,7 +2,7 @@ import ProcurementMissingSpareParts from '../components/ProcurementMissingSpareP
 import ProcurementCatalogPart from '../components/ProcurementCatalogPart'
 import CompanyField from '../components/CompanyField'
 import {useEffect,useMemo,useState} from 'react'
-import {Link,useNavigate} from 'react-router-dom'
+import {Link,useNavigate,useSearchParams} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
 import {useLanguage} from '../i18n/LanguageContext'
 import {loadProcurement,procurementAction,amount} from '../lib/procurement'
@@ -10,8 +10,14 @@ import {Field,Select,Dialog,Notice,FormActions,Status} from '../components/Facil
 import DataTable from '../components/DataTable'
 export default function Procurement({defaultTab='requisitions'}){
  const {can}=useAuth(),{t,lang}=useLanguage(),navigate=useNavigate()
+ const [params]=useSearchParams()
+ const uuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v||'')?v:''
+ const returnRequest=uuid(params.get('returnRequest')),linkedPart=uuid(params.get('part')),linkedOrg=uuid(params.get('org'))
+ const requestedTab=params.get('tab')==='stock'?'stock':defaultTab
  const [data,setData]=useState(null),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false)
- const [tab,setTab]=useState(defaultTab),[org,setOrg]=useState(''),[query,setQuery]=useState(''),[open,setOpen]=useState(false),[form,setForm]=useState({})
+ const [tab,setTab]=useState(requestedTab),[org,setOrg]=useState(linkedOrg),[query,setQuery]=useState(''),[open,setOpen]=useState(false),[form,setForm]=useState({})
+ const [partFilter,setPartFilter]=useState(linkedPart)
+ useEffect(()=>{setTab(requestedTab);if(linkedOrg)setOrg(linkedOrg);setPartFilter(linkedPart)},[requestedTab,linkedOrg,linkedPart])
  const load=async()=>{setError('');try{setData(await loadProcurement())}catch(e){setError(e)}}
  useEffect(()=>{load()},[])
  const name=x=>lang==='ar'?x?.name_ar||x?.name_en||x?.name:x?.name_en||x?.name_ar||x?.name
@@ -19,7 +25,7 @@ export default function Procurement({defaultTab='requisitions'}){
  const set=(key,value)=>setForm(f=>({...f,[key]:value}))
  const part=id=>data?.parts.find(x=>x.id===id)
  const source=tab==='suppliers'?data?.suppliers:tab==='requisitions'?data?.requisitions:tab==='orders'?data?.orders:tab==='receipts'?data?.receipts:data?.stock
- const rows=useMemo(()=>(source||[]).filter(x=>(!org||x.organization_id===org)&&(!query||Object.values(x).some(v=>typeof v==='string'&&v.toLowerCase().includes(query.toLowerCase())))),[source,org,query])
+ const rows=useMemo(()=>(source||[]).filter(x=>(!org||x.organization_id===org)&&(tab!=='stock'||!partFilter||x.part_id===partFilter)&&(!query||Object.values(x).some(v=>typeof v==='string'&&v.toLowerCase().includes(query.toLowerCase())))),[source,org,query,tab,partFilter])
  const start=()=>{setForm(tab==='suppliers'?{organization_id:org,name:'',tax_number:'',contact_name:'',email:'',phone:'',address:''}:{organization_id:org,work_order_id:'',reason:''});setOpen(true)}
  const submit=async e=>{
   e.preventDefault();setBusy(true);setError('')
@@ -36,6 +42,7 @@ export default function Procurement({defaultTab='requisitions'}){
  return <section className="facility-module">
   <div className="page-head"><h1>{t(defaultTab==='suppliers'?'suppliers':'procurement')}</h1><div className="row-actions"><button className="btn secondary" onClick={load}>{t('refresh')}</button>{(tab==='suppliers'?can('procurement.manage',org||null):tab==='requisitions'?can('procurement.request',org||null):false)&&<button className="btn primary" onClick={start}>{t(tab==='suppliers'?'newSupplier':'newRequisition')}</button>}</div></div>
   <Notice error={error} success={success}/>
+  {returnRequest&&<div className="facility-panel row-actions"><Link className="btn primary" to={'/advanced-stock/'+returnRequest}>{lang==='ar'?'العودة إلى طلب المواد':'Return to material request'}</Link>{tab==='stock'&&partFilter&&<><span>{lang==='ar'?'مخزون الصنف المطلوب: ':'Requested part stock: '}{part(partFilter)?.sku||''}</span><button type="button" className="btn secondary" onClick={()=>setPartFilter('')}>{lang==='ar'?'عرض كل الأصناف':'Show all parts'}</button></>}</div>}
   {can('procurement.manage',org||null)&&<div className="row-actions">
    <ProcurementCatalogPart organizations={data?.organizations.filter(x=>can('procurement.manage',x.id))||[]} selectedCompany={org} onSave={load}/>
   </div>}
