@@ -1,6 +1,6 @@
 import {executionActionAccess} from '../lib/executionActionAccess'
 import {executionFocus} from '../lib/maintenanceFocus'
-import {NextActionCard,StageSection} from '../components/MaintenanceFocus'
+import {NextActionCard,StageSection,FocusSectionButton} from '../components/MaintenanceFocus'
 import {useAuth} from '../context/AuthContext'
 import {useEffect,useMemo,useState} from 'react'
 import {useLanguage} from '../i18n/LanguageContext'
@@ -227,18 +227,18 @@ export default function TechnicianExecution(){
        <div className="tech-progress"><div style={{width:`${progress}%`}}/></div>
       </div>
 
-      {['assigned','blocked'].includes(selected.status)&&<button className="btn primary" disabled={busy||!actionAccess.canStart} style={{marginTop:12}} onClick={start}>▶ {ar?'بدء التنفيذ':'Start Execution'}</button>}
+      {['assigned','blocked'].includes(selected.status)&&<button className="btn primary maintenance-focus-target" disabled={busy||!actionAccess.canStart} style={{marginTop:12}} id={'tech-start-'+selected.id} onClick={start}>▶ {ar?'بدء التنفيذ':'Start Execution'}</button>}
      </div>
 
      {!detailLoading&&!actionAccess.canEdit&&<p role="status" className="alert warning">{!actionAccess.authorized?(ar?'للعرض فقط — التنفيذ متاح للفني المسند أو المسؤول المخوّل.':'Read-only — execution is available to the assigned technician or authorized manager.'):(ar?'الحقول للعرض فقط حتى بدء التنفيذ، وتُقفل بعد اكتماله.':'Fields are read-only until execution starts and are locked after completion.')}</p>}
-     {!detailLoading&&<NextActionCard action={focusAction} lang={lang}/>}
+     {!detailLoading&&<NextActionCard action={focusAction} lang={lang}>{['assigned','blocked'].includes(selected.status)&&actionAccess.canStart?<FocusSectionButton target={'tech-start-'+selected.id} lang={lang}/>:selected.status==='started'&&actionAccess.canEdit&&nextStep?<FocusSectionButton target={'tech-step-'+selected.id} lang={lang}/>:selected.status==='started'&&actionAccess.canEdit&&progress===100?<FocusSectionButton target={'tech-complete-'+selected.id} lang={lang}/>:null}</NextActionCard>}
      {detailLoading?<p role="status">{ar?'جارٍ تحميل الخطوات المسجلة…':'Loading recorded steps…'}</p>:<>
-      {selected.status==='started'&&nextStep&&renderStep(nextStep)}
+      {selected.status==='started'&&nextStep&&<div id={'tech-step-'+selected.id} className="maintenance-focus-target" tabIndex={-1}>{renderStep(nextStep)}</div>}
       {failedSteps.map(s=><div className="maintenance-focus-failure" role="alert" key={s.seq}><strong>{ar?'نتيجة فاشلة تحتاج متابعة: ':'Failed result needs follow-up: '}{ar?s.title_ar:s.title_en}</strong><p>{s.failure_action}</p><p>{ar?'المسؤول عن التصعيد: ':'Escalation responsibility: '}{s.escalation_role||(ar?'مشرف الصيانة':'Maintenance supervisor')}</p><p>{ar?'راجع النتيجة ومرفقاتها من سجل الخطوات السابقة أدناه.':'Review the result and its evidence in the previous steps below.'}</p></div>)}
       {savedSteps.length>0&&<StageSection completed label={(ar?'الخطوات المسجلة السابقة':'Previously recorded steps')+' ('+savedSteps.length+')'}>{savedSteps.map(renderStep)}</StageSection>}
      </>}
 
-     {!detailLoading&&selected.status==='started'&&progress===100&&<div className="facility-panel">
+     {!detailLoading&&selected.status==='started'&&progress===100&&<div className="facility-panel maintenance-focus-target" id={'tech-complete-'+selected.id} tabIndex={-1}>
       <h2>{ar?'إغلاق المهمة':'Complete Job'}</h2>
       <textarea disabled={!actionAccess.canEdit||busy||uploading} style={{width:'100%',minHeight:90}} value={closeNote} onChange={e=>setCloseNote(e.target.value)} placeholder={ar?'ملاحظة الإغلاق / تفاصيل أي فشل أو استثناء...':'Closeout note / failure or exception details...'}/>
       <button className="btn primary" disabled={busy||uploading||!actionAccess.canEdit||progress<100} onClick={complete}>✅ {ar?'إكمال الإجراء':'Complete Procedure'}</button>

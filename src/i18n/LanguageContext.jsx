@@ -231,5 +231,5 @@ const translateMessage = createMessageTranslator([workspaceLabels,productExperie
 export function MessageText({value,kind='error'}) {
   const {lang}=useLanguage()
   const message=translateMessage(value,lang,kind)
-  return kind==='error'?<ErrorPopup value={value} message={message} lang={lang}/>:message
+  return <>{kind==='success'&&<span className="system-message-placeholder" hidden/>}<ErrorPopup value={value} message={message} lang={lang} kind={kind}/></>
 }

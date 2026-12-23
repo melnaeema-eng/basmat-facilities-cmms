@@ -15,9 +15,9 @@ test('PPM job renders the exact actionable checklist anchor, and leaves historic
 })
 test('shared navigation opens collapsed ancestors, scrolls and focuses, and reports a missing target',()=>{
  const source=read('src/components/MaintenanceFocus.jsx')
- const code=source.slice(source.indexOf('export function focusMaintenanceSection('),source.indexOf('export function FocusSectionButton(')).replace('export function','function')
+ const code=source.slice(source.indexOf('export function focusMaintenanceSection('),source.indexOf('// A cross-page shortcut')).replace('export function','function')
  const calls=[],details={tagName:'DETAILS',open:false,parentElement:null}
- const element={parentElement:details,scrollIntoView:opts=>calls.push(['scroll',opts]),focus:opts=>calls.push(['focus',opts])}
+ const element={parentElement:details,tabIndex:-1,hasAttribute:()=>true,scrollIntoView:opts=>calls.push(['scroll',opts]),focus:opts=>calls.push(['focus',opts])}
  const fn=new Function('document',code+';return focusMaintenanceSection')({getElementById:id=>id==='ppm-checklist-one'?element:null})
  assert.equal(fn('missing'),false)
  assert.equal(fn('ppm-checklist-one'),true)

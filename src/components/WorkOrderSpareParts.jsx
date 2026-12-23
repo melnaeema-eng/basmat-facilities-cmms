@@ -102,7 +102,7 @@ export default function WorkOrderSpareParts({ workOrder,onSnapshot,refreshKey })
 
   if (!data && !error) return null
 
-  return <section className="facility-panel" id={'spare-requests-'+workOrderId}>
+  return <section className="facility-panel maintenance-focus-target" id={'spare-requests-'+workOrderId} tabIndex={-1}>
     <div className="row-actions"><h3>{L('طلبات قطع الغيار', 'Spare parts requests')}</h3><button type="button" className="btn secondary xs" disabled={busy} onClick={refresh}>{t('refresh')}</button></div>
     <Notice error={error} success={success} />
     {data?.can_request && <form className="facility-form" onSubmit={event => { event.preventDefault(); missingMode?runMissing('submit'):run('request') }}>

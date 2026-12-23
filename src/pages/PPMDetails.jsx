@@ -2,7 +2,7 @@ import MaintenanceAssignment from '../components/MaintenanceAssignment'
 import {supabase} from '../lib/supabaseClient'
 import {medicalOemAction} from '../components/MedicalOemProcedure'
 import {emitNotificationRefresh} from '../lib/notifications'
-import {NextActionCard,StageSection,FocusSectionButton} from '../components/MaintenanceFocus'
+import {NextActionCard,StageSection,FocusSectionButton,useFollowMaintenanceAction} from '../components/MaintenanceFocus'
 import {maintenanceAction,checklistFocus} from '../lib/maintenanceFocus'
 import {readCycle,migrationMissing} from '../lib/maintenanceCycle'
 import {useEffect,useState} from 'react'
@@ -99,6 +99,8 @@ export default function PPMDetails(){
  const resultFor=stepId=>results.find(x=>x.step_id===stepId)
  const focus=checklistFocus(steps,results)
  const nextAction=kind==='job'&&row?maintenanceAction({kind:'ppm',status:row.status,assigned:!!row.assigned_to,technician:directory.find(x=>x.id===row.assigned_to)?.full_name,lang,integrated:!!linkedOrder?.project_id,steps,results}):null
+ const followTarget=nextAction?.key==='assign'&&manager?'ppm-assignment-'+id:nextAction?.key==='execute'&&executor?'ppm-checklist-'+id:((nextAction?.key==='qaFailed'&&manager)||(['start','submit'].includes(nextAction?.key)&&executor)||(['review','close'].includes(nextAction?.key)&&approver))?'ppm-actions-'+id:null
+ useFollowMaintenanceAction(followTarget)
  const update=(stepId,key,value)=>setInputs(old=>({...old,[stepId]:{...old[stepId],[key]:value}}))
  const resultField=(s,key)=>inputs[s.id]?.[key]??resultFor(s.id)?.[key]??''
  const saveResult=async s=>{await run('result',{step_id:s.id,result:resultField(s,'result'),reading:resultField(s,'reading'),comment:resultField(s,'comment')});setReviewStep(null)}
@@ -172,7 +174,7 @@ export default function PPMDetails(){
    {kind==='job'&&<>
     <NextActionCard action={nextAction} lang={lang}>
      <div className="row-actions">
-      {nextAction?.key==='dossier'&&row.work_order_id?<Link className="btn primary" to={'/maintenance-cycle/'+row.work_order_id}>{lang==='ar'?'استكمال الاعتمادات والمستخلص':'Continue approvals and statement'}</Link>:nextAction?.key==='missingSteps'?<Link className="btn secondary" to={'/ppm/plan/'+row.plan_id}>{lang==='ar'?'مراجعة خطة الصيانة والإجراء':'Review maintenance plan and procedure'}</Link>:nextAction?.key==='assign'&&manager?<FocusSectionButton target={'ppm-assignment-'+id} lang={lang}/>:nextAction?.key==='execute'&&executor?<FocusSectionButton target={'ppm-checklist-'+id} lang={lang} onNavigate={()=>setReviewStep(null)}/>:nextAction?.key==='qaFailed'&&manager?<FocusSectionButton target={'ppm-actions-'+id} lang={lang} label={lang==='ar'?'مراجعة النتائج وإعادتها للتصحيح':'Review and return failed results'}/>:((['start','submit'].includes(nextAction?.key)&&executor)||(['review','close'].includes(nextAction?.key)&&approver))?<FocusSectionButton target={'ppm-actions-'+id} lang={lang}/>:!nextAction?.terminal&&<p>{lang==='ar'?'بانتظار المسؤول المخوّل بالإجراء.':'Waiting for the authorized responsible person.'}</p>}
+      {nextAction?.key==='dossier'&&row.work_order_id?<Link className="btn primary" to={'/maintenance-cycle/'+row.work_order_id} state={{focusNextAction:true}}>{lang==='ar'?'استكمال الاعتمادات والمستخلص':'Continue approvals and statement'}</Link>:nextAction?.key==='missingSteps'?<Link className="btn secondary" to={'/ppm/plan/'+row.plan_id}>{lang==='ar'?'مراجعة خطة الصيانة والإجراء':'Review maintenance plan and procedure'}</Link>:nextAction?.key==='assign'&&manager?<FocusSectionButton target={'ppm-assignment-'+id} lang={lang}/>:nextAction?.key==='execute'&&executor?<FocusSectionButton target={'ppm-checklist-'+id} lang={lang} onNavigate={()=>setReviewStep(null)}/>:nextAction?.key==='qaFailed'&&manager?<FocusSectionButton target={'ppm-actions-'+id} lang={lang} label={lang==='ar'?'مراجعة النتائج وإعادتها للتصحيح':'Review and return failed results'}/>:((['start','submit'].includes(nextAction?.key)&&executor)||(['review','close'].includes(nextAction?.key)&&approver))?<FocusSectionButton target={'ppm-actions-'+id} lang={lang}/>:!nextAction?.terminal&&<p>{lang==='ar'?'بانتظار المسؤول المخوّل بالإجراء.':'Waiting for the authorized responsible person.'}</p>}
      </div>
     </NextActionCard>
     {row.work_order_id&&<div className="row-actions"><Link className="btn secondary" to={'/corrective/work_order/'+row.work_order_id}>{lang==='ar'?'الزيارات وقطع الغيار وساعات العمل':'Visits, spare parts and labor'}</Link></div>}

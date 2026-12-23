@@ -4,3 +4,5 @@
 .system-error-dialog p{line-height:1.8;margin:0;overflow-wrap:anywhere}
 .system-error-actions{display:flex;justify-content:flex-end;margin-top:22px}
 .system-error-actions button{min-width:100px}
+
+.system-success-dialog{border-top-color:#527741}.system-success-dialog h2{color:#426335}.alert.success:has(> .system-message-placeholder:only-child),.facility-panel:has(> .system-message-placeholder:only-child){display:none}@media print{.system-error-backdrop{display:none!important}}
