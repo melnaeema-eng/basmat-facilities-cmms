@@ -1,5 +1,12 @@
 // Presentation only: never change the original database error, its code, or access checks.
 const rules = [
+ [/invalid legacy stock quantity, cost, currency or reference/i,'أدخل كمية صحيحة وتكلفة الوحدة الفعلية والعملة ومرجع المستند.','Enter a valid quantity, actual unit cost, currency and document reference.'],
+ [/legacy conversion requires a company-owned material line/i,'التسوية متاحة للرصيد الأساسي العادي المملوك للشركة فقط.','Reclassification is available only for ordinary company-owned legacy stock.'],
+ [/insufficient unreserved legacy stock/i,'تغير الرصيد الأساسي المتاح. حدّث الطلب واختر كمية متاحة غير محجوزة.','Available legacy stock changed. Refresh the request and choose an available unreserved quantity.'],
+ [/approved request with outstanding quantity required/i,'الطلب غير معتمد أو لا توجد كمية متبقية للحجز. حدّث الطلب.','The request is not approved or has no outstanding quantity. Refresh the request.'],
+ [/stock location or part is inactive/i,'الصنف أو المستودع غير نشط. راجع بياناته قبل الحجز.','The item or warehouse is inactive. Review its details before reserving.'],
+ [/idempotency key conflict/i,'تغيرت بيانات العملية السابقة. حدّث الطلب قبل المحاولة مجددًا.','The previous operation data changed. Refresh the request before retrying.'],
+
  [/resolve the linked inventory request first|reconcile legacy material custody|reconcile advanced material custody/i,'سوِّ طلب المخزون المرتبط وسجّل الاستهلاك أو الإرجاع قبل تقديم الإنجاز.','Resolve the linked inventory request and record consumption or return before submitting completion.'],
  [/finish all field visits before completion/i,'أنه جميع الزيارات المفتوحة قبل تقديم الإنجاز.','Finish all open visits before submitting completion.'],
  [/a finished visit with recorded labor is required/i,'يلزم وجود زيارة منتهية وساعات عمل مسجلة قبل تقديم الإنجاز.','A finished visit with recorded labor is required before completion.'],

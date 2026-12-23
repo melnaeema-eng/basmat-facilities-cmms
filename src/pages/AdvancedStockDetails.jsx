@@ -39,8 +39,11 @@ export default function AdvancedStockDetails(){
  const dateParts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]))
  const today=dateParts.year+'-'+dateParts.month+'-'+dateParts.day
  const lotsFor=l=>eligibleLots(data.lots,l,row.organization_id,today)
+ const legacyFor=l=>(data.legacy||[]).filter(st=>st.organization_id===row.organization_id&&st.part_id===l.part_id&&st.owner_client_id==null&&l.owner_client_id==null&&!st.lot_code&&!st.serial_number&&!st.expires_on&&available(st)>0&&data.warehouses.some(w=>w.id===st.warehouse_id&&w.organization_id===row.organization_id&&w.status==='active'))
  const workflow=row?materialWorkflow({row,lines,allocations,lots:data.lots,today,manager,approver,executor,userId:user?.id}):null
- const labels={add_line:local('إضافة أصناف الطلب','Add request items'),approve:local('اعتماد الطلب','Approve request'),reserve:local('حجز الكمية','Reserve quantity'),stock_missing:local('توفير مخزون موثق مطابق','Provide matching traceable stock'),issue:local('صرف القطعة للفني','Issue to technician'),receive:local('تأكيد الاستلام','Confirm receipt'),consume:local('تسوية العهدة: استهلاك أو إرجاع','Reconcile custody: consume or return'),close:local('إغلاق طلب المواد','Close material request')}
+ const legacyLine=workflow?.step==='stock_missing'?lines.find(l=>l.id===workflow.lineId):null
+ const legacyPossible=legacyLine&&legacyFor(legacyLine).length>0
+ const labels={add_line:local('إضافة أصناف الطلب','Add request items'),approve:local('اعتماد الطلب','Approve request'),reserve:local('حجز الكمية','Reserve quantity'),stock_missing:legacyPossible?local('تسوية وحجز من الرصيد الموجود','Reclassify and reserve existing stock'):local('توفير مخزون موثق مطابق','Provide matching traceable stock'),issue:local('صرف القطعة للفني','Issue to technician'),receive:local('تأكيد الاستلام','Confirm receipt'),consume:local('تسوية العهدة: استهلاك أو إرجاع','Reconcile custody: consume or return'),close:local('إغلاق طلب المواد','Close material request')}
  const roles={approver:local('معتمد مستقل عن مقدم الطلب','Approver other than requester'),requester:local('مقدم الطلب أو أمين المستودع','Requester or inventory manager'),manager:local('أمين المستودع المخوّل','Authorized inventory manager'),technician:local('الفني المخوّل أو أمين المستودع','Authorized technician or inventory manager')}
  const shortage=lines.some(l=>unissued(l)>0)
  const closeReady=lines.length>0&&lines.every(l=>Number(l.reserved_qty)===0&&remaining(l)===0)
@@ -56,7 +59,7 @@ export default function AdvancedStockDetails(){
  }
  const run=async(command,payload={},key=null)=>{
   if(busy)return
-  if(['approve','reject','issue','return','cancel','close'].includes(command)&&!confirm(t('confirmAction')))return
+  if(['approve','reject','issue','return','cancel','close','reserve_legacy'].includes(command)&&!confirm(t('confirmAction')))return
   setBusy(true);setError('');setSuccess('')
   const actionKey=key||crypto.randomUUID()
   const record={command,payload,key:actionKey}
@@ -91,8 +94,9 @@ export default function AdvancedStockDetails(){
     {workflow.role&&<p><strong>{local('المسؤول','Responsible')}:</strong> {roles[workflow.role]}</p>}
     {workflow.step==='approve'&&row.created_by===user?.id&&<p>{local('لا يمكنك اعتماد طلب أنشأته بنفسك. ينتظر اعتماد مستخدم آخر مخوّل.','You cannot approve your own request. Another authorized user must approve it.')}</p>}
     {workflow.target&&!workflow.allowed&&<p>{local('بانتظار المسؤول المخوّل؛ لا يلزمك تنفيذ هذا الإجراء.','Waiting for the authorized person; no action is required from you.')}</p>}
-    {workflow.step==='stock_missing'&&<p>{local('لا يوجد رصيد قابل للحجز في سجل المخزون الموثق لنفس الشركة ومالك الصنف. رصيد المخزون الأساسي لا يكفي لإجراء الحجز هنا.','No eligible traceable stock exists for this company and stock owner. Basic inventory balances cannot be reserved here.')}</p>}
-    {workflow.step==='stock_missing'&&can('procurement.view',row.organization_id)&&<Link className="btn secondary" to={procurementLink(lines.find(l=>l.id===workflow.lineId))}>{local('فتح المخزون الموثق للصنف','Open traceable stock for this part')}</Link>}
+    {workflow.step==='stock_missing'&&legacyPossible&&<p>{local('يوجد رصيد أساسي مطابق. يمكن تسوية الكمية المطلوبة وحجزها الآن دون شراء جديد.','Matching basic stock exists. Reclassify and reserve the requested quantity without a new purchase.')}</p>}
+    {workflow.step==='stock_missing'&&!legacyPossible&&<p>{local('لا يوجد رصيد قابل للحجز في سجل المخزون الموثق لنفس الشركة ومالك الصنف. رصيد المخزون الأساسي لا يكفي لإجراء الحجز هنا.','No eligible traceable stock exists for this company and stock owner. Basic inventory balances cannot be reserved here.')}</p>}
+    {workflow.step==='stock_missing'&&!legacyPossible&&can('procurement.view',row.organization_id)&&<Link className="btn secondary" to={procurementLink(lines.find(l=>l.id===workflow.lineId))}>{local('فتح المخزون الموثق للصنف','Open traceable stock for this part')}</Link>}
     {workflow.allowed&&workflow.target&&<button type="button" className="btn primary" onClick={goNext}>{local('انتقل للإجراء المطلوب','Go to required action')}</button>}
     {workflow.step==='closed'&&<Link className="btn secondary" to={'/corrective/work_order/'+row.work_order_id}>{local('العودة إلى أمر العمل','Return to work order')}</Link>}
    </div>
@@ -101,10 +105,27 @@ export default function AdvancedStockDetails(){
      <strong>{part(l.part_id)?.sku} · {name(part(l.part_id))}</strong>
      {details([['stockOwner',l.owner_client_id?data.clients.find(c=>c.id===l.owner_client_id)?.name:t('companyStock')],['quantity',qty(l.quantity)],['reserved',qty(l.reserved_qty)],['issued',qty(l.issued_qty)],['received',qty(l.received_qty)],['consumed',qty(l.consumed_qty)],['returned',qty(Number(l.returned_received_qty)+Number(l.returned_unreceived_qty))]])}
      {manager&&row.status==='approved'&&unissued(l)>0&&<div className="facility-panel" id={'material-reserve-'+l.id} tabIndex={-1}><h4>{t('reserve')}</h4><p className="muted">{t('serialNotice')}</p>
-      {!lotsFor(l).length&&<div role="status"><p>{local('لا توجد دفعات متاحة ومطابقة لهذا الصنف. تحقق من الاستلام الموثق والمالك والصلاحية والرصيد المتاح.','No matching available lots. Check traceable receipts, stock ownership, expiry and available balance.')}</p>{can('procurement.view',row.organization_id)&&<Link className="btn secondary" to={procurementLink(l)}>{local('فتح المخزون الموثق والمشتريات','Open traceable stock and procurement')}</Link>}</div>}
-      <Field label={t('allocation')}><Select disabled={!lotsFor(l).length} placeholder={t('select')} value={op('reserve-'+l.id,'stock_lot_id')} onChange={v=>setOp('reserve-'+l.id,'stock_lot_id',v)}
+      {!lotsFor(l).length&&legacyFor(l).length>0&&<div className="facility-panel">
+       <h4>{local('حجز من الرصيد الأساسي الموجود','Reserve from existing basic stock')}</h4>
+       <p>{local('تُنقل الكمية المطلوبة فقط إلى السجل الموثق وتُحجز في عملية واحدة. يجب تأكيد تكلفة الوحدة من المستند الأصلي. لا يُنشأ شراء جديد ولا يُضاعف الرصيد.','Only the requested quantity is reclassified and reserved in one operation. Confirm the unit cost from the original document. No purchase or duplicate stock is created.')}</p>
+       {(()=>{
+        const key='legacy-'+l.id, sources=legacyFor(l),source=sources.find(st=>st.bin_id===op(key,'bin'))||(sources.length===1?sources[0]:null)
+        const max=source?Math.min(unissued(l),available(source)):0
+        const q=op(key,'quantity')===''?max:Number(op(key,'quantity')),cost=op(key,'cost'),currency=op(key,'currency')||'SAR',reference=op(key,'reference')
+        return <div className="form-grid">
+         <Field label={local('المستودع والرف والرصيد','Warehouse, bin and balance')}><Select value={source?.bin_id||''} onChange={v=>setOperations(o=>({...o,[key]:{...o[key],bin:v,quantity:''}}))} options={sources.map(st=>({value:st.bin_id,label:name(data.warehouses.find(w=>w.id===st.warehouse_id))+' / '+(data.bins.find(b=>b.id===st.bin_id)?.code||'—')+' · '+qty(available(st))}))} /></Field>
+         <Field label={t('quantity')}><input type="number" min="0.001" step="0.001" max={max} value={q||''} onChange={e=>setOp(key,'quantity',e.target.value)}/></Field>
+         <Field label={local('تكلفة الوحدة الفعلية','Actual unit cost')} required><input type="number" min="0" step="0.0001" value={cost} onChange={e=>setOp(key,'cost',e.target.value)}/></Field>
+         <Field label={local('العملة','Currency')} required><input maxLength={3} value={currency} onChange={e=>setOp(key,'currency',e.target.value.toUpperCase())}/></Field>
+         <Field label={local('مرجع مستند التكلفة أو الجرد','Cost or stocktake document reference')} required><input maxLength={100} value={reference} onChange={e=>setOp(key,'reference',e.target.value)}/></Field>
+         <div className="row-actions"><button type="button" className="btn primary" disabled={busy||!source||!Number.isFinite(q)||q<=0||q>max||cost===''||!Number.isFinite(Number(cost))||Number(cost)<0||! /^[A-Z]{3}$/.test(currency)||reference.trim().length<3} onClick={()=>run('reserve_legacy',{line_id:l.id,bin_id:source.bin_id,quantity:q,unit_cost:Number(cost),currency,reference:reference.trim()})}>{local('تسوية وحجز الآن','Reclassify and reserve now')}</button></div>
+        </div>
+       })()}
+      </div>}
+      {!lotsFor(l).length&&!legacyFor(l).length&&<div role="status"><p>{local('لا توجد دفعات متاحة ومطابقة لهذا الصنف. تحقق من الاستلام الموثق والمالك والصلاحية والرصيد المتاح.','No matching available lots. Check traceable receipts, stock ownership, expiry and available balance.')}</p>{can('procurement.view',row.organization_id)&&<Link className="btn secondary" to={procurementLink(l)}>{local('فتح المخزون الموثق والمشتريات','Open traceable stock and procurement')}</Link>}</div>}
+      {lotsFor(l).length>0&&<><Field label={t('allocation')}><Select disabled={!lotsFor(l).length} placeholder={t('select')} value={op('reserve-'+l.id,'stock_lot_id')} onChange={v=>setOp('reserve-'+l.id,'stock_lot_id',v)}
        options={opts(lotsFor(l),st=>`${name(data.warehouses.find(w=>w.id===st.warehouse_id))} / ${data.bins.find(b=>b.id===st.bin_id)?.code} · ${st.lot_code||'—'} · ${st.serial_number||'—'} · ${qty(available(st))}`)}/></Field>
-      <div className="form-grid"><Field label={t('quantity')}><input type="number" min="0.001" step="0.001" value={op('reserve-'+l.id,'quantity')} onChange={e=>setOp('reserve-'+l.id,'quantity',e.target.value)}/></Field><div className="row-actions"><button type="button" className="btn primary" disabled={busy||!lotsFor(l).some(st=>st.id===op('reserve-'+l.id,'stock_lot_id'))} onClick={()=>doQuantity('reserve','reserve-'+l.id,{line_id:l.id,stock_lot_id:op('reserve-'+l.id,'stock_lot_id')},Math.min(unissued(l),available(lot(op('reserve-'+l.id,'stock_lot_id'))||{quantity:0,reserved:0})))}>{t('reserve')}</button></div></div>
+      <div className="form-grid"><Field label={t('quantity')}><input type="number" min="0.001" step="0.001" value={op('reserve-'+l.id,'quantity')} onChange={e=>setOp('reserve-'+l.id,'quantity',e.target.value)}/></Field><div className="row-actions"><button type="button" className="btn primary" disabled={busy||!lotsFor(l).some(st=>st.id===op('reserve-'+l.id,'stock_lot_id'))} onClick={()=>doQuantity('reserve','reserve-'+l.id,{line_id:l.id,stock_lot_id:op('reserve-'+l.id,'stock_lot_id')},Math.min(unissued(l),available(lot(op('reserve-'+l.id,'stock_lot_id'))||{quantity:0,reserved:0})))}>{t('reserve')}</button></div></div></>}
      </div>}
      {allocations.filter(a=>a.line_id===l.id).map(a=>{
       const st=lot(a.stock_lot_id)
@@ -135,9 +156,9 @@ export default function AdvancedStockDetails(){
      <Field label={t('quantity')} required><input required type="number" min="0.001" step="0.001" value={form.quantity} onChange={e=>setForm(f=>({...f,quantity:e.target.value}))}/></Field>
     </div><button className="btn primary" type="submit" disabled={busy}>{t('addLine')}</button></form>}
    </div>
-   <div className="facility-panel" id="material-actions" tabIndex={-1}><h3>{t('actions')}</h3><div className="row-actions">{button('approve',approver&&row.created_by!==user?.id&&row.status==='submitted'&&lines.length>0,{},true)}{button('close',manager&&row.status==='approved'&&closeReady&&(!shortage||reason.trim().length>=5),{reason})}</div>
+   <div className="facility-panel" id="material-actions" tabIndex={-1}><h3>{t('actions')}</h3><div className="row-actions">{button('approve',approver&&row.created_by!==user?.id&&row.status==='submitted'&&lines.length>0,{},true)}{button('close',manager&&row.status==='approved'&&closeReady&&reason.trim().length>=5,{reason})}</div>
     {(manager||executor)&&['submitted','approved'].includes(row.status)&&<><Field label={t('reason')}><textarea value={reason} onChange={e=>setReason(e.target.value)}/></Field><div className="row-actions">{button('reject',approver&&row.created_by!==user?.id&&row.status==='submitted'&&reason.trim().length>=5,{reason})}{button('cancel',!lines.some(l=>Number(l.issued_qty)>0)&&reason.trim().length>=5,{reason})}</div></>}
-    {row.status==='approved'&&closeReady&&shortage&&<p>{local('لا يزال جزء من الطلب غير مصروف. لا تغلقه إلا إذا لم يعد مطلوبًا، وسجّل سبب الإغلاق.','Some requested quantity remains unissued. Close only if no longer needed, and record the reason.')}</p>}<p className="muted">{t('closureNotice')} {t('independentApproval')}</p>
+    {row.status==='approved'&&closeReady&&!shortage&&<p>{local('أدخل سبب الإغلاق لتوثيق انتهاء التسوية.','Enter the closing reason to document reconciliation.')}</p>}{row.status==='approved'&&closeReady&&shortage&&<p>{local('لا يزال جزء من الطلب غير مصروف. لا تغلقه إلا إذا لم يعد مطلوبًا، وسجّل سبب الإغلاق.','Some requested quantity remains unissued. Close only if no longer needed, and record the reason.')}</p>}<p className="muted">{t('closureNotice')} {t('independentApproval')}</p>
    </div>
    {can('inventory.cost.view',row.organization_id)&&<div className="facility-panel"><h3>{t('advancedCosts')}</h3>{costs.length?costs.map(c=><div key={c.currency} className="row-actions"><strong>{c.currency}</strong><strong>{Number(c.actual_cost).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>):<p>{t('noData')}</p>}<p className="muted">{t('costNotice')}</p></div>}
    <div className="facility-panel"><h3>{t('history')}</h3>{events.map(e=><div key={e.id} style={{padding:'8px 0',borderBottom:'1px solid #ddd'}}><strong>{t(e.action)}</strong><span> · {qty(e.quantity)}</span><p className="muted">{new Date(e.created_at).toLocaleString(lang)} · {e.actor_id}</p>{e.details?.reason&&<p>{e.details.reason}</p>}</div>)}</div>

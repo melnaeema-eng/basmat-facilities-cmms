@@ -1,5 +1,10 @@
 import {supabase} from './supabaseClient'
 export async function stockAction(command,id,payload={},key){
+ if(command==='reserve_legacy'){
+  const {data,error}=await supabase.rpc('bf8_reserve_legacy',{p_request:id,p_line:payload.line_id,p_bin:payload.bin_id,p_quantity:payload.quantity,p_unit_cost:payload.unit_cost,p_currency:payload.currency,p_reference:payload.reference,p_key:key})
+  if(error)throw error
+  return data
+ }
  const {data,error}=await supabase.rpc('bf8_action',{
   p_action:command,p_request:id||null,p_data:payload,p_key:key||crypto.randomUUID()
  })
@@ -23,6 +28,7 @@ export async function loadAdvanced(){
  ['requests','bf8_material_requests'],['lines','bf8_material_lines'],
  ['allocations','bf8_allocations'],['events','bf8_material_events'],
  ['lots','bf7_stock_lots','id,organization_id,part_id,owner_client_id,lot_code,serial_number,expires_on,warehouse_id,bin_id,quantity,reserved'],
+ ['legacy','bf_inv_stock','organization_id,part_id,owner_client_id,lot_code,serial_number,expires_on,warehouse_id,bin_id,quantity,reserved'],
  ['parts','bf_inv_parts','id,organization_id,sku,name_ar,name_en,unit,status'],
  ['warehouses','bf_inv_warehouses','id,organization_id,name_ar,name_en,status'],
  ['bins','bf_inv_bins','id,organization_id,warehouse_id,code'],
