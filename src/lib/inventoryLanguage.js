@@ -11,7 +11,8 @@ en:{
  submitted:'Submitted',approved:'Approved',rejected:'Rejected',reservedStatus:'Reserved',issued:'Issued',received:'Received',consumed:'Consumed',cancelled:'Cancelled',
  active:'Active',inactive:'Inactive',archived:'Archived',low:'Low',medium:'Medium',high:'High',critical:'Critical',
  status:'Status',actions:'Actions',details:'Details',createdAt:'Created',refresh:'Refresh',save:'Save',cancel:'Cancel',select:'Select...',all:'All',search:'Search',loading:'Loading...',noData:'No records found',saved:'Saved successfully',noPermission:'Access denied',confirmAction:'Confirm this action?',
- stockNotice:'This foundation handles untracked, company-owned stock. Batch/serial, owner-specific stock, valuation, partial returns and procurement are reserved for later releases.',
+ inventoryBalanceNotice:'The balances shown here belong to the basic inventory ledger. Advanced reservations and issues use the separate traceable stock ledger; the two balances are not combined.',
+ stockNotice:'The balances shown here belong to the basic inventory ledger. Advanced reservations and issues use the separate traceable stock ledger.',
  movementNotice:'Enter a real delivery or adjustment reference. Quantities are transactional; reserved stock cannot be issued twice or adjusted below zero.',
  requestNotice:'Material requests are linked to corrective work orders. Approval, reservation, issue, receipt and consumption are separate states.',
  automaticCode:'Generated on save',stockLocation:'Stock location',movementType:'Movement type',requestNumber:'Request number',movementHistory:'Movement history',noStock:'No available stock',chooseScope:'Select the company first.'
@@ -28,7 +29,8 @@ ar:{
  submitted:'مقدم',approved:'معتمد',rejected:'مرفوض',reservedStatus:'محجوز',issued:'مصروف',received:'مستلم',consumed:'مستهلك',cancelled:'ملغي',
  active:'نشط',inactive:'غير نشط',archived:'مؤرشف',low:'منخفضة',medium:'متوسطة',high:'عالية',critical:'حرجة',
  status:'الحالة',actions:'الإجراءات',details:'التفاصيل',createdAt:'تاريخ الإنشاء',refresh:'تحديث',save:'حفظ',cancel:'إلغاء',select:'اختر...',all:'الكل',search:'بحث',loading:'جارٍ التحميل...',noData:'لا توجد بيانات',saved:'تم الحفظ بنجاح',noPermission:'غير مصرح',confirmAction:'هل تؤكد تنفيذ هذا الإجراء؟',
- stockNotice:'هذا الإصدار التأسيسي يدير المخزون غير المتسلسل والمملوك للشركة. الدفعات والأرقام التسلسلية ومخزون المالك والتقييم المالي والإرجاع الجزئي والمشتريات ضمن الإصدارات التالية.',
+ inventoryBalanceNotice:'الأرصدة المعروضة هنا تخص سجل المخزون الأساسي. الحجز والصرف في العمليات المتقدمة يعتمدان على سجل المخزون الموثق، ولا تُجمع أرصدة السجلين.',
+ stockNotice:'الأرصدة المعروضة هنا تخص سجل المخزون الأساسي، والحجز والصرف المتقدمان يعتمدان على سجل المخزون الموثق.',
  movementNotice:'أدخل مرجعًا حقيقيًا للاستلام أو التسوية. الحركات تتم داخل معاملة آمنة، ولا يمكن صرف المخزون المحجوز مرتين أو جعل الرصيد سالبًا.',
  requestNotice:'طلبات المواد مرتبطة بأوامر الصيانة التصحيحية. الاعتماد والحجز والصرف والاستلام والاستهلاك حالات مستقلة.',
  automaticCode:'ينشأ عند الحفظ',stockLocation:'موقع التخزين',movementType:'نوع الحركة',requestNumber:'رقم الطلب',movementHistory:'سجل الحركات',noStock:'لا يوجد مخزون متاح',chooseScope:'اختر الشركة أولًا.'

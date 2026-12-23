@@ -43,7 +43,7 @@ export default function Procurement({defaultTab='requisitions'}){
   <div className="row-actions">{[['requisitions','requisitions'],['orders','purchaseOrders'],['suppliers','suppliers'],['receipts','goodsReceipts'],['stock','traceableStock']].map(([key,label])=><button key={key} className={'btn '+(tab===key?'primary':'secondary')} onClick={()=>{setTab(key);setQuery('')}}>{t(label)} ({data?.[key]?.length||0})</button>)}</div>
   <div className="facility-panel filter-grid"><CompanyField label={t('organization')}><Select value={org} onChange={setOrg} options={opts(data?.organizations,name)}/></CompanyField><Field label={t('search')}><input value={query} onChange={e=>setQuery(e.target.value)}/></Field></div>
   {!data?<p>{t('loading')}</p>:<DataTable rows={rows} columns={columns[tab]} emptyText={t('noData')}/>}
-  <div className="facility-panel"><p className="muted">{t(tab==='stock'?'stockNotice':'procurementNotice')}</p></div>
+  <div className="facility-panel"><p className="muted">{t(tab==='stock'?'procurementStockNotice':'procurementNotice')}</p></div>
   <Dialog open={open} title={t(tab==='suppliers'?'newSupplier':'newRequisition')} onClose={()=>!busy&&setOpen(false)}>
    <form className="facility-form" onSubmit={submit}><div className="form-grid">
     <CompanyField label={t('organization')} required><Select required value={form.organization_id||''} onChange={v=>set('organization_id',v)} options={opts(data?.organizations.filter(x=>can(tab==='suppliers'?'procurement.manage':'procurement.request',x.id)),name)}/></CompanyField>

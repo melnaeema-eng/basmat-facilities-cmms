@@ -1,3 +1,4 @@
+import {inventoryUnitLabel} from '../lib/inventoryUnitLabel'
 import CompanyField from '../components/CompanyField'
 import {useEffect,useMemo,useState} from 'react'
 import {Link,useNavigate,useOutletContext,useSearchParams} from 'react-router-dom'
@@ -48,7 +49,7 @@ export default function Inventory(){
  const columns={
   parts:[
    {key:'sku',label:t('sku')},{key:'name',label:t('part'),render:x=>name(x)},
-   {key:'manufacturer_part_number',label:t('manufacturerPartNumber')},{key:'unit',label:t('unit')},
+   {key:'manufacturer_part_number',label:t('manufacturerPartNumber')},{key:'unit',label:t('unit'),render:x=>inventoryUnitLabel(x.unit,lang)},
    {key:'onHand',label:t('onHand'),render:x=>quantity(stockTotals(data.stock,x.id).quantity)},
    {key:'available',label:t('available'),render:x=>quantity(stockTotals(data.stock,x.id).quantity-stockTotals(data.stock,x.id).reserved)},
    {key:'status',label:t('status'),render:x=><Status value={x.status}/>}
@@ -97,7 +98,7 @@ export default function Inventory(){
   <div className="row-actions">{[['parts','inventoryParts'],['warehouses','inventoryWarehouses'],['stock','inventoryStock'],['requests','inventoryRequests'],['movements','inventoryMovements']].map(([key,label])=><button key={key} className={'btn '+(tab===key?'primary':'secondary')} onClick={()=>{setTab(key);setQuery('')}}>{t(label)}</button>)}</div>
   <div className="facility-panel filter-grid">{!workspaceId&&<CompanyField label={t('organization')}><Select value={org} onChange={setOrg} options={opts(data?.organizations,name)}/></CompanyField>}<Field label={t('search')}><input value={query} onChange={e=>setQuery(e.target.value)}/></Field></div>
   {!data?<p>{t('loading')}</p>:<DataTable rows={rows} columns={columns[tab]} emptyText={t('noData')}/>}
-  {data&&<div className="facility-panel"><p className="muted">{t('stockNotice')}</p></div>}
+  {data&&<div className="facility-panel"><p className="muted">{t('inventoryBalanceNotice')}</p></div>}
   <Dialog open={!!open} title={t(open==='parts'?'newPart':open==='warehouses'?'newWarehouse':open==='bin'?'newBin':open==='stock'?'newMovement':'newRequest')} onClose={()=>!busy&&setOpen(false)}>
    <form className="facility-form" onSubmit={submit}><div className="form-grid">
     {['parts','warehouses'].includes(open)&&<>

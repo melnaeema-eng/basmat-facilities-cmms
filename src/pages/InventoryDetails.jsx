@@ -1,3 +1,4 @@
+import {inventoryUnitLabel} from '../lib/inventoryUnitLabel'
 import {useEffect,useState} from 'react'
 import {Link,useParams} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
@@ -30,7 +31,7 @@ export default function InventoryDetails(){
   <Notice error={error} success={success}/>
   {!row?data?<p>{t('noData')}</p>:<p>{t('loading')}</p>:<>
    <div className="facility-panel"><h3>{t('details')}</h3><div className="form-grid">
-    {[[t('workOrder'),<Link to={'/corrective/work_order/'+row.work_order_id}>{wo?.work_order_number||row.work_order_id}</Link>],[t('part'),part?.sku+' · '+(lang==='ar'?part?.name_ar:part?.name_en)],[t('quantity'),quantity(row.quantity)+' '+(part?.unit||'')],[t('status'),<Status value={row.status}/>],[t('warehouse'),data.warehouses.find(x=>x.id===row.warehouse_id)?.name_en],[t('bin'),data.bins.find(x=>x.id===row.bin_id)?.code],[t('createdAt'),new Date(row.created_at).toLocaleString(lang)]].map(([label,value],i)=><div key={i}><span className="muted">{label}</span><p>{value||'—'}</p></div>)}
+    {[[t('workOrder'),<Link to={'/corrective/work_order/'+row.work_order_id}>{wo?.work_order_number||row.work_order_id}</Link>],[t('part'),part?.sku+' · '+(lang==='ar'?part?.name_ar:part?.name_en)],[t('quantity'),quantity(row.quantity)+' '+(part?.unit?inventoryUnitLabel(part.unit,lang):'')],[t('status'),<Status value={row.status}/>],[t('warehouse'),data.warehouses.find(x=>x.id===row.warehouse_id)?.name_en],[t('bin'),data.bins.find(x=>x.id===row.bin_id)?.code],[t('createdAt'),new Date(row.created_at).toLocaleString(lang)]].map(([label,value],i)=><div key={i}><span className="muted">{label}</span><p>{value||'—'}</p></div>)}
    </div></div>
    <div className="facility-panel"><h3>{t('actions')}</h3><div className="row-actions">{button('approve',approver&&row.status==='submitted',{},true)}{button('issue',manager&&row.status==='reserved',{},true)}{button('receive',(manager||requester)&&row.status==='issued',{},true)}{button('consume',(manager||requester)&&row.status==='received',{},true)}{button('return',manager&&row.status==='issued',{reason})}</div>
     {manager&&row.status==='approved'&&<div className="form-grid"><Field label={t('stockLocation')}><Select value={binId} onChange={setBinId} options={options}/></Field><div className="row-actions">{button('reserve',!!binId,{bin_id:binId},true)}</div></div>}

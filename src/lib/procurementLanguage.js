@@ -12,7 +12,8 @@ en:{
  createdAt:'Created',draft:'Draft',submitted:'Submitted',approved:'Approved',rejected:'Rejected',ordered:'Ordered',part_received:'Part received',received:'Received',cancelled:'Cancelled',
  active:'Active',inactive:'Inactive',archived:'Archived',refresh:'Refresh',save:'Save',cancel:'Cancel',select:'Select...',all:'All',search:'Search',loading:'Loading...',noData:'No records found',saved:'Saved successfully',confirmAction:'Confirm this action?',noPermission:'Access denied',
  procurementNotice:'Requisitions require independent approval. Approved purchase orders preserve their quantities and prices. Financial totals are purchase commitments, not invoices.',
- stockNotice:'Traceable stock is separate from legacy Sprint 6 balances. Existing stock is not migrated or merged. Owner-specific allocation, partial issue/return and valuation reconciliation are pending.',
+ procurementStockNotice:'Receipts and traceable stock are recorded in a separate ledger. Basic inventory balances are not automatically transferred or merged.',
+ stockNotice:'Receipts and traceable stock are recorded separately from basic inventory.',
  receiptNotice:'Receive only the delivered quantity. Record the actual owner, lot, serial and expiry. A serialized receipt must have quantity one.',
  approvalNotice:'The creator cannot approve their own requisition or purchase order.',automaticCode:'Generated on save',noSupplier:'Create an active supplier first.',noLines:'Add at least one line first.'
 },
@@ -29,7 +30,8 @@ ar:{
  createdAt:'تاريخ الإنشاء',draft:'مسودة',submitted:'مقدم',approved:'معتمد',rejected:'مرفوض',ordered:'تم إصدار الأمر',part_received:'استلام جزئي',received:'مستلم',cancelled:'ملغي',
  active:'نشط',inactive:'غير نشط',archived:'مؤرشف',refresh:'تحديث',save:'حفظ',cancel:'إلغاء',select:'اختر...',all:'الكل',search:'بحث',loading:'جارٍ التحميل...',noData:'لا توجد بيانات',saved:'تم الحفظ بنجاح',confirmAction:'هل تؤكد تنفيذ هذا الإجراء؟',noPermission:'غير مصرح',
  procurementNotice:'طلبات الشراء تتطلب اعتمادًا مستقلًا. أوامر الشراء المعتمدة تحفظ الكميات والأسعار. الإجماليات التزامات شراء وليست فواتير.',
- stockNotice:'المخزون المتتبع منفصل عن أرصدة Sprint 6 السابقة. لا يتم ترحيل أو دمج المخزون القديم. تخصيص مخزون المالك والصرف والإرجاع الجزئي ومطابقة التقييم لم تكتمل بعد.',
+ procurementStockNotice:'تُسجل الاستلامات والمخزون الموثق في سجل مستقل. لا تُرحّل أو تُدمج أرصدة المخزون الأساسي تلقائيًا.',
+ stockNotice:'تُسجل الاستلامات والمخزون الموثق بصورة مستقلة عن المخزون الأساسي.',
  receiptNotice:'استلم الكمية المسلمة فعليًا فقط، وسجل المالك والدفعة والرقم التسلسلي والانتهاء. الصنف المتسلسل يستلم بكمية واحدة.',
  approvalNotice:'لا يجوز لمنشئ طلب الشراء أو أمر الشراء اعتماد مستنده.',automaticCode:'ينشأ عند الحفظ',noSupplier:'أنشئ موردًا نشطًا أولًا.',noLines:'أضف بندًا واحدًا على الأقل.'
 }}
