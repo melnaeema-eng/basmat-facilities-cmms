@@ -4,6 +4,7 @@ import {useAuth} from '../context/AuthContext'
 import {useLanguage,MessageText} from '../i18n/LanguageContext'
 import {loadAdvanced,loadCosts,stockAction,qty,available,unissued,awaitingReceipt,returnable} from '../lib/advancedStock'
 import {eligibleLots,allocationActions,materialWorkflow} from '../lib/materialWorkflow'
+import {activityAction,activityActor,activityQuantity,activityDate,activityPart} from '../lib/stockActivity'
 import {Field,Select,Notice,Status} from '../components/FacilityFields'
 export default function AdvancedStockDetails(){
  const {id}=useParams(),{can,user}=useAuth(),{t,lang}=useLanguage()
@@ -86,7 +87,7 @@ export default function AdvancedStockDetails(){
   <Notice error={error} success={success}/>
   {pending&&!busy&&<div className="facility-panel"><button className="btn secondary" onClick={retry}>{t('retryOperation')}</button></div>}
   {!row?data?<p>{t('noData')}</p>:<p>{t('loading')}</p>:<>
-   <div className="facility-panel"><h3>{t('details')}</h3>{details([['workOrder',<Link to={'/corrective/work_order/'+row.work_order_id}>{wo?.work_order_number||row.work_order_id}</Link>],['status',<Status value={row.status}/>],['reason',row.reason],['createdAt',new Date(row.created_at).toLocaleString(lang)]])}<p className="muted">{t('requestNotice')}</p></div>
+   <div className="facility-panel"><h3>{t('details')}</h3>{details([['workOrder',<Link to={'/corrective/work_order/'+row.work_order_id}>{wo?.work_order_number||row.work_order_id}</Link>],['status',<Status value={row.status}/>],['reason',row.reason],['createdAt',activityDate(row.created_at,lang)]])}<p className="muted">{t('requestNotice')}</p></div>
    <div className="facility-panel" aria-label={local('تسلسل طلب المواد','Material request workflow')} style={{borderInlineStart:'4px solid #526e40'}}>
     <h3>{local('مسار طلب المواد','Material request workflow')}</h3>
     <div className="row-actions" style={{flexWrap:'wrap'}}>{['approve','reserve','issue','receive','consume','close'].map(step=><span key={step} className="badge" style={workflow?.step===step||(step==='reserve'&&workflow?.step==='stock_missing')?{background:'#526e40',color:'white'}:{}}>{completed(step)?'✓ ':''}{labels[step]}</span>)}</div>
@@ -161,7 +162,7 @@ export default function AdvancedStockDetails(){
     {row.status==='approved'&&closeReady&&!shortage&&<p>{local('أدخل سبب الإغلاق لتوثيق انتهاء التسوية.','Enter the closing reason to document reconciliation.')}</p>}{row.status==='approved'&&closeReady&&shortage&&<p>{local('لا يزال جزء من الطلب غير مصروف. لا تغلقه إلا إذا لم يعد مطلوبًا، وسجّل سبب الإغلاق.','Some requested quantity remains unissued. Close only if no longer needed, and record the reason.')}</p>}<p className="muted">{t('closureNotice')} {t('independentApproval')}</p>
    </div>
    {can('inventory.cost.view',row.organization_id)&&<div className="facility-panel"><h3>{t('advancedCosts')}</h3>{costs.length?costs.map(c=><div key={c.currency} className="row-actions"><strong>{c.currency}</strong><strong>{Number(c.actual_cost).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>):<p>{t('noData')}</p>}<p className="muted">{t('costNotice')}</p></div>}
-   <div className="facility-panel"><h3>{t('history')}</h3>{events.map(e=><div key={e.id} style={{padding:'8px 0',borderBottom:'1px solid #ddd'}}><strong>{t(e.action)}</strong><span> · {qty(e.quantity)}</span><p className="muted">{new Date(e.created_at).toLocaleString(lang)} · {e.actor_id}</p>{e.details?.reason&&<p>{e.details.reason}</p>}</div>)}</div>
+   <div className="facility-panel"><h3>{t('history')}</h3>{events.map(e=>{const quantity=activityQuantity(e,lang),item=activityPart(e,data.parts,lines,lang);return <div key={e.id} style={{padding:'12px 0',borderBottom:'1px solid #ddd'}}><strong>{activityAction(e,lang)}</strong>{item&&<p>{item}</p>}{quantity!==null&&<p>{t('quantity')}: {quantity}</p>}<p className="muted">{local('بواسطة','By')}: {activityActor(e,data.activityNames,lang)} · {activityDate(e.created_at,lang)}</p>{e.details?.reason&&<p>{e.details.reason}</p>}</div>})}</div>
   </>}
  </section>
 }

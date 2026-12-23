@@ -4,6 +4,7 @@ import {Link,useNavigate} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
 import {useLanguage} from '../i18n/LanguageContext'
 import {loadAdvanced,stockAction,qty,available} from '../lib/advancedStock'
+import {activityAction,activityActor,activityQuantity,activityDate,activityPart} from '../lib/stockActivity'
 import {Field,Select,Dialog,Notice,FormActions,Status} from '../components/FacilityFields'
 import DataTable from '../components/DataTable'
 export default function AdvancedStock(){
@@ -16,8 +17,8 @@ export default function AdvancedStock(){
  const opts=(rows,label)=>[{value:'',label:t('select')},...(rows||[]).map(x=>({value:x.id,label:label(x)}))]
  const rows=useMemo(()=>{
   const source=tab==='requests'?data?.requests:tab==='allocations'?data?.lots:data?.events
-  return (source||[]).filter(x=>(!org||x.organization_id===org)&&(!query||Object.values(x).some(v=>typeof v==='string'&&v.toLowerCase().includes(query.toLowerCase()))))
- },[data,org,query,tab])
+  return (source||[]).filter(x=>(!org||x.organization_id===org)&&(!query||[...Object.values(x),...(tab==='events'?[activityActor(x,data.activityNames,lang),activityAction(x,lang),activityPart(x,data.parts,data.lines,lang),data.requests.find(r=>r.id===x.request_id)?.number]:[])].some(v=>typeof v==='string'&&v.toLowerCase().includes(query.toLowerCase()))))
+ },[data,org,query,tab,lang])
  const part=id=>data?.parts.find(x=>x.id===id)
  const wh=id=>data?.warehouses.find(x=>x.id===id)
  const bin=id=>data?.bins.find(x=>x.id===id)
@@ -31,7 +32,7 @@ export default function AdvancedStock(){
    {key:'number',label:t('requestNumber'),render:x=><Link to={'/advanced-stock/'+x.id}>{x.number}</Link>},
    {key:'wo',label:t('workOrder'),render:x=>data.workOrders.find(w=>w.id===x.work_order_id)?.work_order_number},
    {key:'reason',label:t('reason')},{key:'status',label:t('status'),render:x=><Status value={x.status}/>},
-   {key:'created_at',label:t('createdAt'),render:x=>new Date(x.created_at).toLocaleString(lang)}
+   {key:'created_at',label:t('createdAt'),render:x=>activityDate(x.created_at,lang)}
   ],
   allocations:[
    {key:'part',label:t('part'),render:x=>part(x.part_id)?.sku+' · '+name(part(x.part_id))},
@@ -43,11 +44,12 @@ export default function AdvancedStock(){
    {key:'available',label:t('available'),render:x=>qty(available(x))}
   ],
   events:[
-   {key:'created_at',label:t('createdAt'),render:x=>new Date(x.created_at).toLocaleString(lang)},
-   {key:'action',label:t('actions'),render:x=>t(x.action)},
-   {key:'request',label:t('requestNumber'),render:x=><Link to={'/advanced-stock/'+x.request_id}>{data.requests.find(r=>r.id===x.request_id)?.number||x.request_id}</Link>},
-   {key:'quantity',label:t('quantity'),render:x=>qty(x.quantity)},
-   {key:'actor_id',label:t('createdAt'),render:x=>x.actor_id}
+   {key:'created_at',label:t('createdAt'),render:x=>activityDate(x.created_at,lang)},
+   {key:'action',label:t('actions'),render:x=>activityAction(x,lang)},
+   {key:'request',label:t('requestNumber'),render:x=><Link to={'/advanced-stock/'+x.request_id}>{data.requests.find(r=>r.id===x.request_id)?.number||'—'}</Link>},
+   {key:'item',label:t('part'),render:x=>activityPart(x,data.parts,data.lines,lang)||'—'},
+   {key:'quantity',label:t('quantity'),render:x=>activityQuantity(x,lang)||'—'},
+   {key:'actor_id',label:lang==='ar'?'منفذ الإجراء':'Performed by',render:x=>activityActor(x,data.activityNames,lang)}
   ]
  }
  return <section className="facility-module">

@@ -1,4 +1,5 @@
 import {supabase} from './supabaseClient'
+import {loadActivityNames} from './stockActivity'
 export async function stockAction(command,id,payload={},key){
  if(command==='reserve_legacy'){
   const {data,error}=await supabase.rpc('bf8_reserve_legacy',{p_request:id,p_line:payload.line_id,p_bin:payload.bin_id,p_quantity:payload.quantity,p_unit_cost:payload.unit_cost,p_currency:payload.currency,p_reference:payload.reference,p_key:key})
@@ -37,7 +38,9 @@ export async function loadAdvanced(){
  ['assignments','bf_work_order_assignments','work_order_id,user_id'],
  ['workOrders','bf_work_orders','id,organization_id,client_id,site_id,work_order_number,title,status']
  ]
- return Object.fromEntries(await Promise.all(defs.map(async([key,table,columns])=>[key,await readRows(table,columns||'*')])))
+ const bundle=Object.fromEntries(await Promise.all(defs.map(async([key,table,columns])=>[key,await readRows(table,columns||'*')])))
+ bundle.activityNames=await loadActivityNames(bundle.events,supabase)
+ return bundle
 }
 export async function loadCosts(org,workOrder){
  const {data,error}=await supabase.rpc('bf8_costs',{p_org:org,p_work_order:workOrder||null})
