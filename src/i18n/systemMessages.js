@@ -37,6 +37,8 @@ const rules = [
  [/required step cannot be marked n\/a/i,'لا يمكن تحديد خطوة إلزامية على أنها غير منطبقة.','A required step cannot be marked not applicable.'],
  [/n\/a requires justification/i,'أدخل سبب عدم انطباق الخطوة.','Enter a justification for marking the step not applicable.'],
  [/reading outside limits cannot pass/i,'لا يمكن اعتماد قراءة خارج الحدود المسموح بها.','A reading outside the allowed limits cannot pass.'],
+ [/text response required/i,'سجّل النتيجة النصية أو القياسات الفعلية في الحقل المطلوب قبل الحفظ (ثلاثة أحرف على الأقل).','Enter the actual text result or measurements in the required field before saving (at least three characters).'],
+ [/checklist result required/i,'اختر نتيجة خطوة الفحص قبل الحفظ.','Select the checklist result before saving.'],
  [/reading required/i,'أدخل القراءة المطلوبة.','Enter the required reading.'],
  [/failure requires details|diagnosis is required/i,'أدخل تفاصيل العطل والتشخيص المطلوب.','Enter the required failure details and diagnosis.'],
  [/procedure category does not match asset|manufacturer mismatch|model mismatch/i,'الإجراء لا يطابق فئة الأصل أو الشركة المصنعة أو الموديل.','The procedure does not match the asset category, manufacturer or model.'],

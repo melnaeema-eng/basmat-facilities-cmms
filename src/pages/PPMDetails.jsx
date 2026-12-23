@@ -3,6 +3,7 @@ import {supabase} from '../lib/supabaseClient'
 import {medicalOemAction} from '../components/MedicalOemProcedure'
 import {emitNotificationRefresh} from '../lib/notifications'
 import {NextActionCard,StageSection,FocusSectionButton,useFollowMaintenanceAction} from '../components/MaintenanceFocus'
+import {validatePPMResult} from '../lib/ppmResultValidation'
 import {maintenanceAction,checklistFocus} from '../lib/maintenanceFocus'
 import {readCycle,migrationMissing} from '../lib/maintenanceCycle'
 import {useEffect,useState} from 'react'
@@ -75,7 +76,8 @@ export default function PPMDetails(){
    if(command==='revise'){navigate('/ppm/procedure/'+result);return}
    await load();setSuccess(t('saved'))
    if(['add_step','update_step','delete_step'].includes(command)){setStep(blankStep);setEditingStep(null)}
-  }catch(e){setError(e)}finally{setBusy(false)}
+   return true
+  }catch(e){setError(e);return false}finally{setBusy(false)}
  }
  const reviewOem=async decision=>{
   if(busy||!oem||reviewComment.trim().length<5||(decision==='approve'&&!oemChecked))return
@@ -103,7 +105,12 @@ export default function PPMDetails(){
  useFollowMaintenanceAction(followTarget)
  const update=(stepId,key,value)=>setInputs(old=>({...old,[stepId]:{...old[stepId],[key]:value}}))
  const resultField=(s,key)=>inputs[s.id]?.[key]??resultFor(s.id)?.[key]??''
- const saveResult=async s=>{await run('result',{step_id:s.id,result:resultField(s,'result'),reading:resultField(s,'reading'),comment:resultField(s,'comment')});setReviewStep(null)}
+ const saveResult=async s=>{
+  const payload={step_id:s.id,result:resultField(s,'result'),reading:resultField(s,'reading'),comment:resultField(s,'comment')}
+  const invalid=validatePPMResult(s,payload)
+  if(invalid){setSuccess('');setError(new Error(invalid));return}
+  if(await run('result',payload))setReviewStep(null)
+ }
  const followup=async s=>{
   if(!confirm(t('confirmAction')))return
   setBusy(true);setError('')
@@ -192,8 +199,9 @@ export default function PPMDetails(){
       {details([['safetyNotes',s.safety_notes],['tools',s.tools],['materials',s.materials],['unit',s.unit],['minValue',s.min_value],['maxValue',s.max_value]])}
       {executor&&row.status==='in_progress'?<div className="form-grid">
        <Field label={t('result')}><Select value={resultField(s,'result')} onChange={v=>update(s.id,'result',v)} options={[{value:'',label:t('select')},...['pass','fail',...(s.required?[]:['na'])].map(v=>({value:v,label:t(v)}))]}/></Field>
-       {s.response_type==='reading'&&<Field label={t('reading')}><input type="number" step="any" value={resultField(s,'reading')} onChange={e=>update(s.id,'reading',e.target.value)}/></Field>}
-       <Field label={t('comment')}><textarea value={resultField(s,'comment')} onChange={e=>update(s.id,'comment',e.target.value)}/></Field>
+       {s.response_type==='reading'&&<Field label={t('reading')+(s.unit?' ('+s.unit+')':'')} required={resultField(s,'result')!=='na'}><input type="number" step="any" required={resultField(s,'result')!=='na'} value={resultField(s,'reading')} onChange={e=>update(s.id,'reading',e.target.value)}/></Field>}
+       <Field label={s.response_type==='text'?(lang==='ar'?'النتيجة النصية / القياسات المسجلة':'Text result / recorded measurements'):t('comment')} required={s.response_type==='text'||['fail','na'].includes(resultField(s,'result'))}><textarea required={s.response_type==='text'||['fail','na'].includes(resultField(s,'result'))} minLength={['fail','na'].includes(resultField(s,'result'))?5:s.response_type==='text'?3:undefined} placeholder={s.response_type==='text'?(lang==='ar'?'اكتب النتيجة الفعلية أو القراءات مع وحداتها عند وجودها':'Enter the actual observations or readings with units where applicable'):undefined} value={resultField(s,'comment')} onChange={e=>update(s.id,'comment',e.target.value)}/></Field>
+       {s.response_type==='text'&&<p className="muted">{lang==='ar'?'هذا الإجراء يتطلب تسجيل النتيجة أو القياسات الفعلية؛ اختيار ناجح وحده لا يكفي.':'This step requires actual observations or measurements; selecting Pass alone is not sufficient.'}</p>}
        <div className="row-actions"><button type="button" disabled={busy||!resultField(s,'result')} className="btn primary" onClick={()=>saveResult(s)}>{t('save')}</button></div>
       </div>:<p><Status value={resultFor(s.id)?.result||'not_submitted'}/> {resultFor(s.id)?.reading??''} {resultFor(s.id)?.comment||''}</p>}
       {resultFor(s.id)?.result==='fail'&&(manager||executor)&&<div className="row-actions">
