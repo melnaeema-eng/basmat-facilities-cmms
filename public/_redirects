@@ -1,1 +1,2 @@
-/* /index.html 200
+# Cloudflare Pages provides SPA fallback automatically when no root 404.html exists.
+# Do not rewrite /assets/* or other static files to index.html.

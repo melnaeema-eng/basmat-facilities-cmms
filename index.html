@@ -1,1 +1,55 @@
-<!doctype html><html><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><link rel="icon" type="image/png" sizes="32x32" href="/bafm-favicon-32.png"/><link rel="icon" type="image/png" sizes="64x64" href="/bafm-favicon-64.png"/><link rel="apple-touch-icon" sizes="192x192" href="/bafm-icon-192.png"/><meta name="theme-color" content="#0B1F3B"/><title>BAFM | Basmat Alnawabigh Facility Maintenance Management System</title><link rel="stylesheet" href="/cairo.css"/></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
+<!doctype html><html><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><link rel="icon" type="image/png" sizes="32x32" href="/bafm-favicon-32.png"/><link rel="icon" type="image/png" sizes="64x64" href="/bafm-favicon-64.png"/><link rel="apple-touch-icon" sizes="192x192" href="/bafm-icon-192.png"/><meta name="theme-color" content="#0B1F3B"/><title>BAFM | Basmat Alnawabigh Facility Maintenance Management System</title><link rel="stylesheet" href="/cairo.css"/><script id="bafm-boot-recovery">
+(function () {
+  // Handle an obsolete/missing entry module before React can start.
+  var retryKey = '__bafm_reload';
+  function freshUrl() {
+    var url = new URL(window.location.href);
+    url.searchParams.set(retryKey, String(Date.now()));
+    return url;
+  }
+  function showFailure() {
+    function render() {
+      if (document.getElementById('bafm-startup-error')) return;
+      var root = document.getElementById('root');
+      if (!root || root.childNodes.length) return;
+      var ar = true;
+      try { ar = localStorage.getItem('bf_lang') !== 'en'; } catch (_) {}
+      var panel = document.createElement('main');
+      panel.id = 'bafm-startup-error';
+      panel.dir = ar ? 'rtl' : 'ltr';
+      panel.lang = ar ? 'ar' : 'en';
+      panel.setAttribute('role', 'alert');
+      panel.style.cssText = 'max-width:36rem;margin:12vh auto;padding:2rem;border:1px solid #d5dce4;border-radius:1rem;font-family:Arial,sans-serif;background:#fff;color:#0b1f3b';
+      var heading = document.createElement('h1');
+      heading.textContent = ar ? 'تعذر تحميل البرنامج' : 'Unable to load the application';
+      var detail = document.createElement('p');
+      detail.textContent = ar ? 'لم تُحمّل ملفات النسخة الحالية. حاول تحديث الصفحة من جديد. لم تتغير بياناتك.' : 'The current application files did not load. Try refreshing the page. Your data has not changed.';
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = ar ? 'إعادة المحاولة' : 'Try again';
+      retry.style.cssText = 'padding:.75rem 1.25rem;border:0;border-radius:.5rem;background:#173b61;color:#fff;cursor:pointer';
+      retry.addEventListener('click', function () { window.location.replace(freshUrl().href); });
+      panel.append(heading, detail, retry);
+      root.appendChild(panel);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, {once:true});
+    else render();
+  }
+  window.addEventListener('error', function (event) {
+    var target = event.target;
+    if (!target || target.tagName !== 'SCRIPT' || target.type !== 'module') return;
+    var source;
+    try { source = new URL(target.src, window.location.href); } catch (_) { return; }
+    if (source.origin !== window.location.origin || !source.pathname.startsWith('/assets/')) return;
+    var root = document.getElementById('root');
+    if (root && root.childNodes.length) return;
+    var current = new URL(window.location.href);
+    if (!current.searchParams.has(retryKey)) {
+      window.location.replace(freshUrl().href);
+    } else {
+      showFailure();
+    }
+  }, true);
+})();
+</script>
+</head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
