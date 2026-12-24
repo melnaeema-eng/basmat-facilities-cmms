@@ -1,34 +1,57 @@
-.workspace-dashboard .workspace-metric{--metric-color:#376ce7;--metric-soft:#e8efff;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#fff 50%,var(--metric-soft));border:1px solid #dce4ef;box-shadow:0 3px 12px #18365706;min-height:126px}
-.workspace-dashboard .workspace-metric.green{--metric-color:#249d59;--metric-soft:#e8f6ee}
-.workspace-dashboard .workspace-metric.orange{--metric-color:#e97824;--metric-soft:#fff0e4}
-.workspace-dashboard .workspace-metric.red{--metric-color:#de3547;--metric-soft:#ffecef}
-.workspace-dashboard .workspace-metric.teal{--metric-color:#168797;--metric-soft:#e4f5f7}
-.workspace-dashboard .workspace-metric.purple{--metric-color:#8157c6;--metric-soft:#f1ebfb}
-.workspace-dashboard .workspace-metric:before{background:var(--metric-color);width:4px}
-.workspace-metric-icon{display:grid;place-items:center;flex:0 0 45px;width:45px;height:45px;border-radius:13px;background:var(--metric-color);color:#fff;box-shadow:0 4px 10px color-mix(in srgb,var(--metric-color) 18%,transparent)}
+/* Shared visual language with the medical dashboard, with Facilities terminology. */
+.bafm-shell .facilities-dashboard{display:grid;gap:14px;container-type:inline-size}
+.dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dashboard-heading h1{margin:0;font-size:23px;color:#112e50}
+.dashboard-heading p{margin:4px 0 0;color:#66758a;font-size:12px}
+.bafm-shell .facilities-dashboard .workspace-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.bafm-shell .facilities-dashboard .workspace-metric{background:#fff;border:1px solid #dce4ef;box-shadow:0 4px 14px #18365708;border-radius:15px;min-height:205px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:17px;padding:17px 12px;color:#102d4d;text-align:center}
+.facilities-dashboard .workspace-metric:before{display:none}
+.dashboard-card-head{display:flex;align-items:center;justify-content:space-between;width:100%;gap:7px;text-align:start;min-height:62px}
+.dashboard-card-head>span{font-size:13px;font-weight:700;line-height:1.6;color:#102d4d}
+.workspace-metric-icon{display:grid;place-items:center;flex:0 0 47px;width:47px;height:47px;border-radius:12px;background:#2877d8;color:#fff}
 .workspace-metric-icon svg{width:25px;height:25px}
-.workspace-metric-copy{min-width:0}
-.workspace-metric-copy>span{display:block;color:#52647c;font-size:12px;line-height:1.5}
-.workspace-metric-copy>strong{display:block;font-size:30px;line-height:1.25;margin-top:6px;color:#112e50;font-variant-numeric:tabular-nums}
-.workspace-dashboard .workspace-pipeline>div{--stage-color:#376ce7;--stage-soft:#edf2ff;border:1px solid var(--stage-soft);border-radius:10px;padding:12px;background:var(--stage-soft)}
-.workspace-dashboard .workspace-pipeline>div:nth-child(2){--stage-color:#c76114;--stage-soft:#fff2e7}
-.workspace-dashboard .workspace-pipeline>div:nth-child(3){--stage-color:#8157c6;--stage-soft:#f4effb}
-.workspace-dashboard .workspace-pipeline>div:nth-child(4){--stage-color:#168797;--stage-soft:#eaf6f7}
-.workspace-dashboard .workspace-pipeline>div:nth-child(5){--stage-color:#218647;--stage-soft:#eaf6ee}
-.workspace-dashboard .workspace-step-number{color:var(--stage-color);background:#fff;border:0}
-.workspace-dashboard .workspace-pipeline strong{color:var(--stage-color)}
-.workspace-ppm-summary{display:flex;align-items:center;justify-content:space-around;gap:24px;padding-block:24px}
-.workspace-ppm-ring{width:158px;height:158px;flex:0 0 158px;padding:14px;border-radius:50%;background:conic-gradient(#2da15d calc(var(--ppm-ratio)*1%),#e1e8f2 0);direction:ltr}
-.workspace-ppm-ring>div{background:#fff;border-radius:50%;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:8px;box-sizing:border-box}
-.workspace-ppm-ring strong{font-size:32px;line-height:1.25;color:#112e50;font-variant-numeric:tabular-nums}
-.workspace-ppm-ring span{font-size:11px;color:#61738a}
-.workspace-ppm-legend{display:grid;gap:17px;list-style:none;margin:0;padding:0;min-width:125px;flex:1;max-width:220px}
-.workspace-ppm-legend li{display:flex;align-items:center;gap:8px;font-size:12px;color:#53647c}
-.workspace-ppm-legend li:before{content:'';width:9px;height:9px;flex:0 0 9px;border-radius:3px;background:#294b78}
-.workspace-ppm-legend .done:before{background:#2da15d}
-.workspace-ppm-legend .remaining:before{background:#ed8a33}
-.workspace-ppm-legend strong{margin-inline-start:auto;color:#112e50;font-size:17px;font-variant-numeric:tabular-nums}
-@media(min-width:1200px) and (max-width:1550px){.bafm-shell .workspace-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:520px){.workspace-dashboard .workspace-metric{gap:10px;padding:16px 12px;min-height:112px}.workspace-metric-icon{width:36px;height:36px;flex-basis:36px;border-radius:10px}.workspace-metric-icon svg{width:21px;height:21px}.workspace-metric-copy>span{font-size:11px}.workspace-metric-copy>strong{font-size:27px}.workspace-ppm-summary{gap:16px}.workspace-ppm-ring{width:136px;height:136px;flex-basis:136px;padding:12px}.workspace-ppm-legend{min-width:100px}}
-@media(max-width:350px){.workspace-ppm-summary{flex-wrap:wrap}.workspace-ppm-legend{width:100%;flex-basis:100%;max-width:none}}
-@media print{.workspace-dashboard .workspace-metric,.workspace-pipeline>div,.workspace-ppm-ring{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.workspace-metric.green .workspace-metric-icon{background:#16a05b}
+.workspace-metric.orange .workspace-metric-icon{background:#fb8129}
+.workspace-metric.red .workspace-metric-icon{background:#ed263c}
+.workspace-metric.pale .workspace-metric-icon{background:#d8e7fb;color:#194d85}
+.bafm-shell .facilities-dashboard .workspace-metric strong{font-size:30px;margin:0;line-height:1.3;font-variant-numeric:tabular-nums}
+.facilities-dashboard .workspace-metric small{font-size:11px;color:#8e5f50}
+.facilities-dashboard .workspace-metric small.dashboard-live{color:#169659}
+.bafm-shell .facilities-dashboard .workspace-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;align-items:start}
+.bafm-shell .facilities-dashboard .workspace-dashboard-grid.single{grid-template-columns:minmax(0,1fr)}
+.facilities-dashboard .workspace-panel{border:1px solid #dce4ef;border-radius:15px;padding:17px;background:#fff;box-shadow:0 3px 12px #18365706;min-width:0}
+.dashboard-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dashboard-panel-heading h2,.dashboard-alerts h2{font-size:17px;line-height:1.5;font-weight:700;color:#112e50}
+.dashboard-panel-heading a{color:#2466ad;font-size:12px;font-weight:600;text-decoration:none}
+.dashboard-filters{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 9px}
+.dashboard-filters button{background:#f0f4f8;color:#112e50;border:0;cursor:pointer;border-radius:7px;padding:10px 13px;font-size:12px}
+.dashboard-filters button.selected{background:#f4d778;font-weight:700}
+.facilities-dashboard .workspace-table{margin:0;overflow-x:auto}
+.facilities-dashboard .workspace-table table{width:100%;border-collapse:collapse;min-width:550px}
+.facilities-dashboard .workspace-table th{background:#edf2f6;color:#38536b;font-size:11px;padding:12px 8px;text-align:start}
+.facilities-dashboard .workspace-table td{padding:13px 8px;font-size:12px;color:#163652;vertical-align:middle}
+.facilities-dashboard .workspace-table td:first-child strong{color:#1e5595}
+.facilities-dashboard .workspace-table td small{color:#75879a}
+.workspace-priority{background:#fff4d8;color:#825811;border-color:#ffedbb}
+.dashboard-status{display:inline-block;border-radius:5px;background:#edf1f6;color:#58667b;padding:4px 7px;white-space:nowrap;font-size:11px}
+.dashboard-status.completed,.dashboard-status.approved,.dashboard-status.closed{background:#dbf3e4;color:#21764c}
+.dashboard-status.in_progress{background:#fff0df;color:#a25414}
+.dashboard-paging{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;font-size:12px}
+.dashboard-right-column{display:grid;gap:14px;min-width:0}
+.dashboard-panel-heading .dashboard-jobs-link{border:1px solid #e2e8ef;padding:8px;color:#163652;border-radius:7px;font-weight:400}
+.workspace-ppm-summary{display:flex;align-items:center;justify-content:space-around;gap:16px;padding-block:24px}
+.workspace-ppm-ring{width:155px;height:155px;flex:0 0 155px;padding:13px;border-radius:50%;background:conic-gradient(#16a05b calc(var(--ppm-ratio)*1%),#d9e5f2 0);direction:ltr}
+.workspace-ppm-ring>div{background:#fff;border-radius:50%;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:9px;box-sizing:border-box}
+.workspace-ppm-ring strong{font-size:28px;color:#112e50;line-height:1.2}
+.workspace-ppm-ring span{font-size:10px;color:#61738a;line-height:1.4}
+.workspace-ppm-legend{display:grid;gap:16px;list-style:none;margin:0;padding:0;flex:1;min-width:100px}
+.workspace-ppm-legend li{display:flex;align-items:center;gap:7px;font-size:12px;color:#53647c}
+.workspace-ppm-legend li:before{content:'';width:10px;height:10px;flex:0 0 10px;border-radius:3px;background:#25435f}
+.workspace-ppm-legend .done:before{background:#16a05b}
+.workspace-ppm-legend .remaining:before{background:#ed263c}
+.workspace-ppm-legend strong{margin-inline-start:auto;color:#112e50;font-size:17px}
+.dashboard-alerts{display:grid;gap:12px}
+.dashboard-alerts button,.dashboard-alerts a{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #f1dedf;background:#fff4f4;color:#a63138;border-radius:8px;font-size:12px;padding:11px;text-decoration:none;cursor:pointer}
+@container (max-width:1120px){.bafm-shell .facilities-dashboard .workspace-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.bafm-shell .facilities-dashboard .workspace-dashboard-grid{grid-template-columns:1fr}}
+@container (max-width:600px){.bafm-shell .facilities-dashboard .workspace-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.bafm-shell .facilities-dashboard .workspace-metric{min-height:155px;gap:12px}.dashboard-card-head{min-height:40px}.workspace-metric-icon{flex-basis:34px;width:34px;height:34px}.workspace-metric-icon svg{width:20px;height:20px}.workspace-ppm-ring{flex-basis:128px;width:128px;height:128px}.dashboard-panel-heading h2{font-size:15px}}
+@container (max-width:300px){.bafm-shell .facilities-dashboard .workspace-metrics{grid-template-columns:1fr}.workspace-ppm-summary{flex-wrap:wrap}}

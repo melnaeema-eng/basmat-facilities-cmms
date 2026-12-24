@@ -1,41 +1,59 @@
 import {supabase} from './supabaseClient'
-import {monthRange,maintenanceStages} from './workspaceCore'
-export async function loadWorkspaceDashboard(can,organizationId,projectScope=false){
+import {dashboardToday,dashboardFilterKeys} from './workspaceCore'
+export async function loadWorkspaceDashboard(can,organizationId,projectScope=false,filter='all',offset=0,client=supabase){
  const result={counts:{},errors:[],rows:[],assets:{}}
  if(!organizationId)return result
+ const requested=dashboardFilterKeys.includes(filter)?filter:'all'
  if(projectScope){
-  const {data,error}=await supabase.rpc('bf_fac_dashboard_projects',{p_org:organizationId})
+  const {data,error}=await client.rpc('bf_fac_dashboard_projects_v2',{p_org:organizationId,p_filter:requested,p_offset:Math.max(0,offset)})
   if(error)return {...result,errors:['projects']}
-  return {...result,...data}
+  if(!data?.counts)return {...result,errors:['projectScope']}
+  // Do not display permission categories outside the selected role.
+  const counts={}
+  for(const k of ['total','open','execution','completed','overdue'])if(can('corrective.view')&&Object.hasOwn(data.counts,k))counts[k]=data.counts[k]
+  for(const k of ['ppmTotal','ppmDone','ppmOverdue'])if(can('ppm.view')&&Object.hasOwn(data.counts,k))counts[k]=data.counts[k]
+  if(can('assets.view')&&Object.hasOwn(data.counts,'assets'))counts.assets=data.counts.assets
+  return {...result,counts,rows:can('corrective.view')?data.rows||[]:[],assets:can('assets.view')?data.assets||{}:{}}
  }
- const {start,end}=monthRange()
- function query(table){let q=supabase.from(table).select('id',{count:'exact',head:true});return q.eq('organization_id',organizationId)}
+ const now=new Date(),today=dashboardToday(now)
+ const done=['completed','approved','closed']
+ const active='(completed,approved,closed,cancelled)'
+ const overdue=q=>q.not('status','in',active).or('sla_status.eq.breached,completion_due_at.lt.'+now.toISOString())
+ const filterWork=(q,key)=>{
+  q=q.neq('status','cancelled')
+  if(key==='open')return q.not('status','in',active)
+  if(key==='execution')return q.eq('status','in_progress')
+  if(key==='completed')return q.in('status',done)
+  if(key==='overdue')return overdue(q)
+  return q
+ }
+ function query(table){return client.from(table).select('id',{count:'exact',head:true}).eq('organization_id',organizationId)}
  const definitions=[
-  ['assets','assets.view',()=>query('bf_assets').eq('status','active')],
-  ['active','corrective.view',()=>query('bf_work_orders').not('status','in','(closed,cancelled)')],
-  ['execution','corrective.view',()=>query('bf_work_orders').in('status',maintenanceStages.execution)],
-  ['review','corrective.view',()=>query('bf_work_orders').in('status',maintenanceStages.review)],
-  ['closeout','corrective.view',()=>query('bf_work_orders').in('status',maintenanceStages.closeout)],
-  ['closed','corrective.view',()=>query('bf_work_orders').in('status',maintenanceStages.closed)],
-  ['assignment','corrective.view',()=>query('bf_work_orders').in('status',maintenanceStages.assignment)],
-  ['overdue','corrective.view',()=>query('bf_work_orders').not('status','in','(closed,cancelled)').eq('sla_status','breached')],
-  ['ppmTotal','ppm.view',()=>query('bf_ppm_jobs').gte('due_date',start).lt('due_date',end).neq('status','cancelled')],
-  ['ppmDone','ppm.view',()=>query('bf_ppm_jobs').gte('due_date',start).lt('due_date',end).in('status',['completed','approved','closed'])]
+  ['assets','assets.view',()=>query('bf_assets').neq('status','archived')],
+  ...dashboardFilterKeys.map(key=>[key==='all'?'total':key,'corrective.view',()=>filterWork(query('bf_work_orders'),key)]),
+  ['ppmTotal','ppm.view',()=>query('bf_ppm_jobs').neq('status','cancelled')],
+  ['ppmDone','ppm.view',()=>query('bf_ppm_jobs').in('status',done)],
+  ['ppmOverdue','ppm.view',()=>query('bf_ppm_jobs').not('status','in',active).lt('due_date',today)]
  ]
- await Promise.all(definitions.filter(([,permission])=>can(permission)).map(async([key,,run])=>{
+ // Limit concurrent RLS-heavy counts; a failure in one section does not erase others.
+ const tasks=definitions.filter(([,permission])=>can(permission))
+ for(let i=0;i<tasks.length;i+=3)await Promise.all(tasks.slice(i,i+3).map(async([key,,run])=>{
   try{const {count,error}=await run();if(error)throw error;result.counts[key]=count}
   catch{result.counts[key]=null;result.errors.push(key)}
  }))
  if(can('corrective.view')){
-  let q=supabase.from('bf_work_orders').select('id,work_order_number,title,priority,status,asset_id,completion_due_at,created_at').order('created_at',{ascending:false}).limit(8)
-  q=q.eq('organization_id',organizationId)
-  const {data,error}=await q
-  if(error)result.errors.push('recent');else result.rows=data||[]
-  const ids=[...new Set(result.rows.map(x=>x.asset_id).filter(Boolean))]
-  if(can('assets.view')&&ids.length){
-   const {data:assets,error:assetError}=await supabase.from('bf_assets').select('id,asset_tag,name_ar,name_en,serial_number').in('id',ids).eq('organization_id',organizationId)
-   if(assetError)result.errors.push('assetNames');else result.assets=Object.fromEntries((assets||[]).map(a=>[a.id,a]))
-  }
+  try{
+   const start=Math.max(0,offset)
+   const q=client.from('bf_work_orders').select('id,work_order_number,title,priority,status,asset_id,completion_due_at,created_at,sla_status').eq('organization_id',organizationId)
+   const {data,error}=await filterWork(q,requested).order('created_at',{ascending:false}).order('id').range(start,start+9)
+   if(error)throw error
+   result.rows=data||[]
+   const ids=[...new Set(result.rows.map(x=>x.asset_id).filter(Boolean))]
+   if(can('assets.view')&&ids.length){
+    const {data:assets,error:assetError}=await client.from('bf_assets').select('id,asset_tag,name_ar,name_en,serial_number').in('id',ids).eq('organization_id',organizationId)
+    if(assetError)result.errors.push('assetNames');else result.assets=Object.fromEntries((assets||[]).map(a=>[a.id,a]))
+   }
+  }catch{result.errors.push('recent')}
  }
  return result
 }
