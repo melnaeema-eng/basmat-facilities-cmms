@@ -7,19 +7,21 @@ export function cycleSteps(dossier){
  const activeKey=({assign:'assignment',accept:'acceptance',start:'execution',resume:'execution',submitQa:'internal',submit:consultantNeeded&&!reviewApproved(dossier.approvals,'consultant')?'consultant':'owner',rework:consultantNeeded&&!reviewApproved(dossier.approvals,'consultant')?'consultant':'owner',statementSubmit:'statementApproval',statementRework:'statementApproval',statementConsultant:'statementApproval',statementOwner:'statementApproval',statementPrepare:'statement',close:'closed'})[focus.key]||focus.key
  const status=w.status,started=['in_progress','on_hold','completed','approved','closed'].includes(status),assigned=['assigned','accepted','in_progress','on_hold','completed','approved','closed'].includes(status)
  const ppm=!!dossier.ppm_job
- const pendingMaterials=(dossier.material_requests||[]).some(r=>!['closed','cancelled','rejected'].includes(r.status))
+ const pendingMaterials=pendingCycleMaterials(dossier).length>0
  return [
   ['registered',!!w.id||!!status],['assignment',assigned],['acceptance',ppm?assigned:started||status==='accepted'],['execution',finished],['materials',!pendingMaterials&&finished],['internal',internallyApproved],['report',!!dossier.report],
   ['consultant',!consultantNeeded||reviewApproved(dossier.approvals,'consultant')],['owner',reviewApproved(dossier.approvals,'owner')],
-  ['certificate',!!dossier.certificate],['statement',!!dossier.statement],['statementApproval',dossier.statement?.status==='approved'],['closed',w.status==='closed'&&dossier.statement?.status==='approved']
+  ['certificate',!!dossier.certificate],['statement',!!dossier.statement],['statementApproval',dossier.statement?.status==='approved'],['closed',focus.key==='closed'&&focus.terminal]
  ].map(([key,done])=>({key,done,optional:(key==='consultant'&&!consultantNeeded)||(key==='acceptance'&&ppm),current:!cancelled&&!focus.terminal&&key===(activeKey==='consultant'&&!consultantNeeded?'owner':activeKey)}))
 }
 
 
+export const pendingCycleMaterials=d=>(d.material_requests||[]).filter(r=>!['closed','cancelled','rejected'].includes(r.status))
+
 export function cycleNextAction(d){
  const w=d.work_order||{},approvals=d.approvals||[]
  if(w.status==='cancelled')return {key:'cancelled',role:null,terminal:true}
- if(w.status==='closed'&&d.statement?.status==='approved')return {key:'closed',role:null,terminal:true}
+ if(['completed','approved','closed'].includes(w.status)&&pendingCycleMaterials(d).length)return {key:'materials',role:'materials'}
  if(!['approved','closed'].includes(w.status)){
   if(['draft','scheduled'].includes(w.status))return {key:'assign',role:'supervisor'}
   if(w.status==='assigned')return {key:d.ppm_job?'start':'accept',role:'technician'}
@@ -38,6 +40,7 @@ export function cycleNextAction(d){
  if(!d.certificate)return {key:'certificate',role:'supervisor'}
  if(!d.statement)return {key:'statement',role:'contractor'}
  if(d.statement.status!=='approved')return statementNextAction(d.statement.status,true)?.action||{key:'statement',role:'contractor'}
+ if(w.status==='closed')return {key:'closed',role:null,terminal:true}
  return {key:'close',role:'supervisor'}
 }
 

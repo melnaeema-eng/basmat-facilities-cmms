@@ -65,3 +65,14 @@ test('execution packages advance by persisted sequence, retaining reading/text r
  assert.equal(focus.completed.length,2)
  assert.equal(executionFocus(steps,[...results,{step_seq:3,result_text:'Recorded'}]).next,null)
 })
+
+test('materials cannot be skipped before report or terminal cycle closure',()=>{
+ const d={work_order:{status:'approved'},policy:{},approvals:[],material_requests:[{id:'req',status:'approved'}]}
+ assert.deepEqual(cycleNextAction(d),{key:'materials',role:'materials'})
+ d.material_requests[0].status='closed'
+ assert.equal(cycleNextAction(d).key,'report')
+})
+test('inconsistent legacy closed order cannot hide outstanding owner approval',()=>{
+ const d={work_order:{status:'closed'},report:{},certificate:{},statement:{status:'approved'},policy:{},approvals:[{reviewer_type:'owner',status:'pending',round:1}]}
+ assert.equal(cycleNextAction(d).key,'owner')
+})

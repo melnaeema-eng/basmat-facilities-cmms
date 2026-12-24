@@ -3,7 +3,7 @@ import CompanyWorkspaceBoundary from './CompanyWorkspaceBoundary'
 import {companyWorkspace,companyAdminPermission} from '../lib/companyWorkspace'
 import NotificationBell from './NotificationBell'
 import {NavLink,Outlet,useLocation,useNavigate,Link} from 'react-router-dom'
-import {useEffect,useMemo,useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {useAuth} from '../context/AuthContext'
 import {useLanguage} from '../i18n/LanguageContext'
 import {modules,moduleLabel,permitted} from '../config/modules'
@@ -58,8 +58,7 @@ export default function AppShell(){
  },[])
  const [logoutError,setLogoutError]=useState(false),[orgError,setOrgError]=useState(false)
  const content=useRef(null),toggle=useRef(null),platformAdmin=companyWorkspace(access,profile).isSuperAdmin,homeId=companyWorkspace(access,profile).companyId
- const available=useMemo(()=>modules.filter(m=>permitted(m,can)&&(!platformAdmin||m.path!=='/users')),[can,platformAdmin])
- const extra=secondaryNavigation(can)
+ 
  const name=profile?.full_name||user?.email||(ar?'المستخدم':'User')
  useEffect(()=>{let alive=true;async function load(){if(!platformAdmin&&!homeId)return;let q=supabase.from('bf_organizations').select('id,name,name_ar,name_en,code,status,logo_url').neq('status','archived').order('name');if(!platformAdmin)q=q.eq('id',homeId);const {data,error}=await q;if(alive){setOrganizations(data||[]);setOrgError(!!error)}}load();return()=>{alive=false}},[platformAdmin,homeId,orgRevision,location.pathname])
  useEffect(()=>{if(!platformAdmin){setActiveOrgId(homeId||'');if(homeId)localStorage.setItem('basmat.active.organization',homeId);else localStorage.removeItem('basmat.active.organization')}},[platformAdmin,homeId])
@@ -68,6 +67,9 @@ export default function AppShell(){
  useEffect(()=>{if(!mobileOpen)return;const close=e=>{if(e.key==='Escape'){setMobileOpen(false);toggle.current?.focus()}};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close)},[mobileOpen])
  useEffect(()=>{if(!mobileOpen)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=previous}},[mobileOpen])
  const workspaceId=platformAdmin?activeOrgId:homeId
+ const moduleCan=key=>key.startsWith('owner-setup:')?!!workspaceId&&can(key,workspaceId):can(key)
+ const available=modules.filter(m=>permitted(m,moduleCan)&&(!platformAdmin||m.path!=='/users'))
+ const extra=secondaryNavigation(moduleCan)
  const org=organizations.find(o=>o.id===workspaceId)
  const orgName=org?(ar?org.name_ar||org.name||org.name_en:org.name_en||org.name||org.name_ar):(ar?'نطاق الصلاحيات المسندة':'Assigned access scope')
  async function logout(){setLogoutError(false);try{const result=await signOut();if(result?.error)throw result.error}catch{setLogoutError(true)}}
@@ -85,7 +87,7 @@ export default function AppShell(){
   </aside>
   <div className="bafm-main"><header className="bafm-topbar"><button type="button" ref={toggle} className="btn bafm-mobile-toggle" aria-expanded={mobileOpen} aria-controls="workspace-navigation" onClick={()=>setMobileOpen(v=>!v)} aria-label={ar?'فتح القائمة':'Open navigation'}>☰</button><div className="bafm-top-title"><strong>{ar?'بصمة النوابغ لإدارة صيانة المرافق':'Basmat Facilities CMMS'}</strong>{org&&<small className="bafm-company-context">{orgName}</small>}</div><form className="bafm-search" onSubmit={search}><NavIcon type="report"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={ar?'ابحث في الأصول وأوامر العمل…':'Search assets and work orders…'} aria-label={ar?'بحث':'Search'}/></form><div className="bafm-top-actions">{platformAdmin&&<Link className="bafm-top-btn" to="/maintenance-companies">{ar?'الشركة':'Company'}</Link>}<button className="bafm-top-btn" onClick={()=>setLang(ar?'en':'ar')}>{ar?'EN':'عربي'}</button>{can('notifications.view')&&<NotificationBell/>}<div className="bafm-user"><span className="bafm-avatar">{name.slice(0,1)}</span><strong>{name}</strong></div><button type="button" className="bafm-signout" onClick={logout} aria-label={ar?'تسجيل الخروج':'Sign out'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M9 4H4v16h5M14 7l5 5-5 5M8 12h11"/></svg><span>{ar?'تسجيل الخروج':'Sign out'}</span></button></div></header>
    <div className="bafm-welcome" style={{flexWrap:"wrap"}}>{ar?'مرحبًا ':'Welcome '}{name} — {orgName}<WelcomeAccess access={access} profile={profile} organizationId={org?.id||access?.home_organization_id} ar={ar}/></div>{(logoutError||orgError)&&<div className="alert error" role="alert">{logoutError?(ar?'تعذر تسجيل الخروج.':'Sign out failed.'):(ar?'تعذر تحميل الشركات.':'Could not load companies.')}</div>}
-   <main id="workspace-content" ref={content} tabIndex={-1} className="workspace-content" key={workspaceId}>{new URLSearchParams(location.search).get('setup')==='1'&&<Link className="workspace-return" to="/project-setup">{ar?'العودة إلى إعداد المشروع':'Back to project setup'}</Link>}<CompanyWorkspaceBoundary><CompanyReadiness organizationId={workspaceId} companyName={org?.id?orgName:''}/><RelatedTools/><GuidedWorkflowBar/><Outlet context={workspaceId}/></CompanyWorkspaceBoundary></main>
+   <main id="workspace-content" ref={content} tabIndex={-1} className="workspace-content" key={workspaceId}>{new URLSearchParams(location.search).get('setup')==='1'&&can('owner-setup:organizations.view',workspaceId)&&<Link className="workspace-return" to="/project-setup">{ar?'العودة إلى إعداد المشروع':'Back to project setup'}</Link>}<CompanyWorkspaceBoundary><CompanyReadiness organizationId={workspaceId} companyName={org?.id?orgName:''}/><RelatedTools workspaceId={workspaceId}/><GuidedWorkflowBar/><Outlet context={workspaceId}/></CompanyWorkspaceBoundary></main>
   </div>
  </div>
 }

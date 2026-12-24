@@ -2,13 +2,13 @@ const live=o=>o&&o.is_active!==false&&!['inactive','archived','disabled'].includ
 export const companyAdministrationPaths=['/maintenance-companies','/organizations','/facility-reference-library','/medical-knowledge-library','/medical-smart-onboarding','/medical-tenant-admin','/medical-service-library']
 export const companyAdminPermission='platform.company-workspace'
 export const ownerPortalPermission='owner-portal.view'
-export function hasOwnerPortalAccess(access){
+export function hasOwnerPortalAccess(access,organizationId=null){
  const memberships=new Set((access?.organizations||[]).filter(live).map(org=>org.organization_id||org.id))
  const ownerOrganizations=new Set((access?.role_assignments||[])
   .filter(role=>role.role_code==='owner_rep'&&memberships.has(role.organization_id))
   .map(role=>role.organization_id))
  return (access?.projects||[]).some(project=>project.client_id&&project.status!=='archived'
-  &&ownerOrganizations.has(project.organization_id))
+  &&ownerOrganizations.has(project.organization_id)&&(!organizationId||project.organization_id===organizationId))
 }
 export function bindHomeCompany(payload={},canonical={}){
  const organizations=(payload.organizations||[]).filter(live).map(o=>({...o,id:o.organization_id||o.id,organization_id:o.organization_id||o.id})).filter(o=>o.id)
@@ -34,4 +34,10 @@ export function syncCompanyControl(scope,control,enabled=true){
  if(!next)return false
  control.onChange(control.native?{target:{value:next},currentTarget:{value:next}}:next)
  return true
+}
+
+// Owner-only navigation is distinct from operational permissions on referenced data.
+export const ownerSetupPermissionPrefix='owner-setup:'
+export function ownerSetupAllowed(access,organizationId,permissionGranted){
+ return !!organizationId&&!!permissionGranted&&hasOwnerPortalAccess(access,organizationId)
 }

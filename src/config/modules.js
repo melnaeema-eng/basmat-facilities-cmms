@@ -66,7 +66,7 @@ export const modules = [
   {
     "path": "/owners",
     "page": "Clients",
-    "permission": "clients.view",
+    "permission": "owner-setup:clients.view",
     "en": "Owners",
     "ar": "الملاك",
     "icon": "client",
@@ -468,7 +468,7 @@ export const modules = [
   {
     "path": "/enterprise-structure",
     "page": "EnterpriseStructure",
-    "permission": "enterprise-structure.view",
+    "permission": "owner-setup:enterprise-structure.view",
     "en": "Project links & operating teams",
     "ar": "ربط المشاريع وفرق التشغيل",
     "icon": "tree",
@@ -578,7 +578,7 @@ export const modules = [
   {
     "path": "/project-setup",
     "page": "ProjectSetupWizard",
-    "permission": "organizations.view",
+    "permission": "owner-setup:organizations.view",
     "en": "Owners & Projects",
     "ar": "الملاك والمشاريع",
     "icon": "work",

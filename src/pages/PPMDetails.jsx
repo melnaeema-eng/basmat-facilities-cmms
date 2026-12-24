@@ -1,3 +1,5 @@
+import WorkOrderSpareParts from '../components/WorkOrderSpareParts'
+import {visibleMaterialBlockers,materialBlockerMessage} from '../lib/completionReadiness'
 import MaintenanceAssignment from '../components/MaintenanceAssignment'
 import {supabase} from '../lib/supabaseClient'
 import {medicalOemAction} from '../components/MedicalOemProcedure'
@@ -6,7 +8,7 @@ import {NextActionCard,StageSection,FocusSectionButton,useFollowMaintenanceActio
 import {validatePPMResult} from '../lib/ppmResultValidation'
 import {maintenanceAction,checklistFocus} from '../lib/maintenanceFocus'
 import {readCycle,migrationMissing} from '../lib/maintenanceCycle'
-import {useEffect,useState} from 'react'
+import {useCallback,useEffect,useState} from 'react'
 import {Link,useLocation,useNavigate,useParams} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext'
 import {useLanguage} from '../i18n/LanguageContext'
@@ -35,6 +37,15 @@ export default function PPMDetails(){
  const row=(kind==='procedure'?data?.procedures:kind==='plan'?data?.plans:data?.jobs)?.find(x=>x.id===id)
  const matchingProjects=cycleProjects.filter(p=>p.policy?.status==='active'&&p.policy.contract_id===data?.plans.find(pl=>pl.id===row?.plan_id)?.contract_id)
  const linkedOrder=data?.workOrders?.find(w=>w.id===row?.work_order_id)
+ const [spareState,setSpareState]=useState(null)
+ const receiveSpareState=useCallback(snapshot=>setSpareState({id:row?.work_order_id,snapshot}),[row?.work_order_id])
+ const blockers=visibleMaterialBlockers(spareState?.id===row?.work_order_id?spareState?.snapshot:null)
+ const refreshMaterials=async()=>{
+  const {data,error}=await supabase.rpc('bf_work_order_spares',{p_work_order:row.work_order_id})
+  if(error)throw error
+  receiveSpareState(data);return data
+ }
+
  const oem=oemReference?.procedure_id===id?oemReference:null
  const importedOem=kind==='procedure'&&row?.source_type==='oem'&&!row.master_template_id
  useEffect(()=>{
@@ -46,7 +57,8 @@ export default function PPMDetails(){
  const planProcedure=kind==='plan'?data?.procedures.find(p=>p.id===row?.procedure_id):null
  const linkedPlan=kind==='procedure'?data?.plans.find(p=>p.id===routeState?.linkedPlanId&&p.procedure_id===id):null
  const deskAsset=ppmDeskAsset||row?.asset_id||linkedPlan?.asset_id
- const backToDesk=deskAsset?'/ppm?asset='+encodeURIComponent(deskAsset):'/ppm'
+ const scheduleReturn=typeof routeState?.scheduleReturn==='string'&&routeState.scheduleReturn.startsWith('/ppm?tab=jobs&')?routeState.scheduleReturn:null
+ const backToDesk=scheduleReturn||(deskAsset?'/ppm?asset='+encodeURIComponent(deskAsset):'/ppm')
 
  const relatedProcedure=kind==='plan'?planProcedure:kind==='procedure'?row:null
  const medicalTemplateId=relatedProcedure?.source_type==='oem'?relatedProcedure.master_template_id:null
@@ -72,6 +84,11 @@ export default function PPMDetails(){
   if(['archive','approve','close','reject','generate','activate'].includes(command)&&!confirm(t('confirmAction')))return
   setBusy(true);setError('');setSuccess('')
   try{
+   if(command==='complete'&&kind==='job'&&row?.work_order_id){
+    let snapshot;try{snapshot=await refreshMaterials()}catch{/* Existing database guard remains authoritative. */}
+    const blocked=visibleMaterialBlockers(snapshot)
+    if(blocked.length){setError({ar:blocked.map(r=>materialBlockerMessage(r,'ar')).join(' • '),en:blocked.map(r=>materialBlockerMessage(r,'en')).join(' • ')});return false}
+   }
    const result=await ppmAction(target,id,command,payload)
    if(command==='revise'){navigate('/ppm/procedure/'+result);return}
    await load();setSuccess(t('saved'))
@@ -100,8 +117,9 @@ export default function PPMDetails(){
  const results=data?.results.filter(x=>x.job_id===id)||[]
  const resultFor=stepId=>results.find(x=>x.step_id===stepId)
  const focus=checklistFocus(steps,results)
- const nextAction=kind==='job'&&row?maintenanceAction({kind:'ppm',status:row.status,assigned:!!row.assigned_to,technician:directory.find(x=>x.id===row.assigned_to)?.full_name,lang,integrated:!!linkedOrder?.project_id,steps,results}):null
- const followTarget=nextAction?.key==='assign'&&manager?'ppm-assignment-'+id:nextAction?.key==='execute'&&executor?'ppm-checklist-'+id:((nextAction?.key==='qaFailed'&&manager)||(['start','submit'].includes(nextAction?.key)&&executor)||(['review','close'].includes(nextAction?.key)&&approver))?'ppm-actions-'+id:null
+ const baseAction=kind==='job'&&row?maintenanceAction({kind:'ppm',status:row.status,assigned:!!row.assigned_to,technician:directory.find(x=>x.id===row.assigned_to)?.full_name,lang,integrated:!!linkedOrder?.project_id,steps,results}):null
+ const nextAction=baseAction?.key==='close'&&row?.work_order_id&&!linkedOrder?{...baseAction,key:'verifyLink',title:lang==='ar'?'تحقق من أمر العمل المرتبط قبل الإغلاق':'Verify the linked work order before closure',responsible:lang==='ar'?'مشرف الصيانة':'Maintenance supervisor'}:baseAction?.key==='submit'&&blockers.length?{...baseAction,key:'materials',title:lang==='ar'?'استكمال طلبات قطع الغيار قبل تقديم الإنجاز':'Reconcile spare-parts requests before submitting completion',responsible:lang==='ar'?'المسؤول عن مرحلة الطلب الحالية':'Current material request stage assignee'}:baseAction
+ const followTarget=nextAction?.key==='materials'&&linkedOrder?'spare-requests-'+linkedOrder.id:nextAction?.key==='assign'&&manager?'ppm-assignment-'+id:nextAction?.key==='execute'&&executor?'ppm-checklist-'+id:((nextAction?.key==='qaFailed'&&manager)||(['start','submit'].includes(nextAction?.key)&&executor)||(['review','close'].includes(nextAction?.key)&&approver))?'ppm-actions-'+id:null
  useFollowMaintenanceAction(followTarget)
  const update=(stepId,key,value)=>setInputs(old=>({...old,[stepId]:{...old[stepId],[key]:value}}))
  const resultField=(s,key)=>inputs[s.id]?.[key]??resultFor(s.id)?.[key]??''
@@ -181,15 +199,16 @@ export default function PPMDetails(){
    {kind==='job'&&<>
     <NextActionCard action={nextAction} lang={lang}>
      <div className="row-actions">
-      {nextAction?.key==='dossier'&&row.work_order_id?<Link className="btn primary" to={'/maintenance-cycle/'+row.work_order_id} state={{focusNextAction:true}}>{lang==='ar'?'استكمال الاعتمادات والمستخلص':'Continue approvals and statement'}</Link>:nextAction?.key==='missingSteps'?<Link className="btn secondary" to={'/ppm/plan/'+row.plan_id}>{lang==='ar'?'مراجعة خطة الصيانة والإجراء':'Review maintenance plan and procedure'}</Link>:nextAction?.key==='assign'&&manager?<FocusSectionButton target={'ppm-assignment-'+id} lang={lang}/>:nextAction?.key==='execute'&&executor?<FocusSectionButton target={'ppm-checklist-'+id} lang={lang} onNavigate={()=>setReviewStep(null)}/>:nextAction?.key==='qaFailed'&&manager?<FocusSectionButton target={'ppm-actions-'+id} lang={lang} label={lang==='ar'?'مراجعة النتائج وإعادتها للتصحيح':'Review and return failed results'}/>:((['start','submit'].includes(nextAction?.key)&&executor)||(['review','close'].includes(nextAction?.key)&&approver))?<FocusSectionButton target={'ppm-actions-'+id} lang={lang}/>:!nextAction?.terminal&&<p>{lang==='ar'?'بانتظار المسؤول المخوّل بالإجراء.':'Waiting for the authorized responsible person.'}</p>}
+      {nextAction?.key==='verifyLink'?<button type="button" className="btn secondary" onClick={load}>{t('refresh')}</button>:nextAction?.key==='materials'&&linkedOrder?<FocusSectionButton target={'spare-requests-'+linkedOrder.id} lang={lang}/>:nextAction?.key==='dossier'&&row.work_order_id?<Link className="btn primary" to={'/maintenance-cycle/'+row.work_order_id} state={{focusNextAction:true}}>{lang==='ar'?'استكمال الاعتمادات والمستخلص':'Continue approvals and statement'}</Link>:nextAction?.key==='missingSteps'?<Link className="btn secondary" to={'/ppm/plan/'+row.plan_id}>{lang==='ar'?'مراجعة خطة الصيانة والإجراء':'Review maintenance plan and procedure'}</Link>:nextAction?.key==='assign'&&manager?<FocusSectionButton target={'ppm-assignment-'+id} lang={lang}/>:nextAction?.key==='execute'&&executor?<FocusSectionButton target={'ppm-checklist-'+id} lang={lang} onNavigate={()=>setReviewStep(null)}/>:nextAction?.key==='qaFailed'&&manager?<FocusSectionButton target={'ppm-actions-'+id} lang={lang} label={lang==='ar'?'مراجعة النتائج وإعادتها للتصحيح':'Review and return failed results'}/>:((['start','submit'].includes(nextAction?.key)&&executor)||(['review','close'].includes(nextAction?.key)&&approver))?<FocusSectionButton target={'ppm-actions-'+id} lang={lang}/>:!nextAction?.terminal&&<p>{lang==='ar'?'بانتظار المسؤول المخوّل بالإجراء.':'Waiting for the authorized responsible person.'}</p>}
      </div>
     </NextActionCard>
+    {linkedOrder&&(manager||executor)&&<WorkOrderSpareParts key={linkedOrder.id} workOrder={linkedOrder} onSnapshot={receiveSpareState} refreshKey={data}/>}
     {row.work_order_id&&<div className="row-actions"><Link className="btn secondary" to={'/corrective/work_order/'+row.work_order_id}>{lang==='ar'?'الزيارات وقطع الغيار وساعات العمل':'Visits, spare parts and labor'}</Link></div>}
     <div className="facility-panel maintenance-focus-target" id={'ppm-actions-'+id} tabIndex={-1}><h3>{t('actions')}</h3>
      <StageSection completed={!!row.assigned_to&&nextAction?.key!=='assign'} label={lang==='ar'?'الإسناد وتغيير الفني':'Assignment and technician changes'}>
       <div id={'ppm-assignment-'+id} tabIndex={-1} className="maintenance-focus-target">{manager&&['scheduled','assigned'].includes(row.status)&&<MaintenanceAssignment key={row.id} kind="ppm" record={row} people={directory} projects={matchingProjects} busy={busy} onAssign={payload=>run('assign',payload)} onRefresh={load}/>}</div>
      </StageSection>
-     <div className="row-actions">{button('start',executor&&row.status==='assigned',{},true)}{button('complete',executor&&row.status==='in_progress'&&steps.length>0&&!focus.next,{},true)}{button('approve',approver&&row.status==='completed'&&!focus.failed.length&&row.assigned_to!==user?.id,{},true)}{button('close',approver&&row.status==='approved'&&!linkedOrder?.project_id,{},true)}</div>
+     <div className="row-actions">{button('start',executor&&row.status==='assigned',{},true)}{button('complete',executor&&row.status==='in_progress'&&steps.length>0&&!focus.next&&!blockers.length,{},true)}{button('approve',approver&&row.status==='completed'&&!focus.failed.length&&row.assigned_to!==user?.id,{},true)}{button('close',approver&&row.status==='approved'&&(!row.work_order_id||!!linkedOrder&&!linkedOrder.project_id),{},true)}</div>
      {manager&&row.status==='completed'&&<><Field label={t('reason')}><textarea value={reason} onChange={e=>setReason(e.target.value)}/></Field>{button('reject',reason.trim().length>=5,{reason})}</>}
      <p className="muted">{t('executionNotice')}</p>
     </div>

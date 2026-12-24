@@ -4,9 +4,9 @@ import {useLanguage} from '../i18n/LanguageContext'
 import {familyForPath,toolsForPath} from '../config/navigation'
 import {moduleLabel} from '../config/modules'
 
-export default function RelatedTools(){
+export default function RelatedTools({workspaceId}){
  const {pathname}=useLocation(),{can}=useAuth(),{lang}=useLanguage(),ar=lang==='ar'
- const family=familyForPath(pathname),tools=toolsForPath(pathname,can)
+ const family=familyForPath(pathname),tools=toolsForPath(pathname,key=>key.startsWith('owner-setup:')?!!workspaceId&&can(key,workspaceId):can(key))
  if(!family||tools.length<2)return null
  const home=tools.find(t=>t.path===family.root)
  const onHome=pathname===family.root

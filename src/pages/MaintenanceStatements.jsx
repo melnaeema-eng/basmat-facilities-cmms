@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
-import {Link,useNavigate} from 'react-router-dom'
+import {useAuth} from '../context/AuthContext'
+import {Link,useOutletContext,useNavigate} from 'react-router-dom'
 import {statementAction,migrationMissing,cycleRpc} from '../lib/maintenanceCycle'
 import {CycleField,CycleError,CycleSetupNotice,CycleStatus,useCycleLanguage} from '../components/CycleFields'
 import {statementOwners,projectsForOwner,statementReady,statementInboxCapabilities} from '../lib/statementProjects'
@@ -8,6 +9,8 @@ import {useFollowMaintenanceAction} from '../components/MaintenanceFocus'
 import FinalStatementPanel from '../components/FinalStatementPanel'
 import '../cycle.css'
 export default function MaintenanceStatements(){
+ const {can}=useAuth(),workspaceId=useOutletContext()
+ const canOpenSetup=!!workspaceId&&can('owner-setup:organizations.view',workspaceId)
  const L=useCycleLanguage(),navigate=useNavigate(),[data,setData]=useState(null),[missing,setMissing]=useState(false),[error,setError]=useState(null),[busy,setBusy]=useState(false),[owner,setOwner]=useState(''),[form,setForm]=useState({project_id:'',period_start:'',period_end:'',kind:'monthly',month:''})
  async function load(){
   setError(null)
@@ -48,7 +51,7 @@ export default function MaintenanceStatements(){
    {selected&&<div className="cycle-chain"><span>{L('المالك: ','Owner: ')}{selected.owner}</span><span>{L('المشروع: ','Project: ')}{selected.name}</span><span>{L('العقد: ','Contract: ')}{selected.contract||'—'}</span></div>}
    {selected&&!ready&&<div role="status">
     <p>{selected.setup_required?L('المشروع مسجل، لكن إعداد الوصول المالي وسلسلة اعتماده غير مكتمل. أكمل إسناد المستخدمين والصلاحيات لهذا المشروع أولًا.','This project is registered, but its financial access and approval chain are not configured. Complete its user assignments and permissions first.'):selected.policy?.status!=='active'?L('المشروع ظاهر، لكن يلزم إعداد سلسلة الاعتماد وتفعيلها بواسطة ممثل المالك قبل إنشاء المستخلص.','The project is available. Configure its approval chain and have the owner representative activate it before creating a statement.'):L('يلزم أن ينشئ المستخلص مستخدم مخوّل بإدارة مالية هذا المشروع.','A user authorized to manage this project’s finances must create the statement.')}</p>
-    {selected.setup_required&&<Link className="btn secondary" to="/project-setup">{L('مراجعة إعداد المشروع والصلاحيات','Review project setup and access')}</Link>}
+    {selected.setup_required&&canOpenSetup&&<Link className="btn secondary" to="/project-setup">{L('مراجعة إعداد المشروع والصلاحيات','Review project setup and access')}</Link>}
     {selected.policy?.status!=='active'&&(selected.can_manage||selected.can_activate)&&<Link className="btn secondary" to={'/work-orders?project='+encodeURIComponent(selected.id)+'&tab=setup'}>{L('إعداد اعتماد هذا المشروع','Set up this project’s approval chain')}</Link>}
    </div>}
    <button disabled={busy||!ready} className="btn primary">{L('إنشاء مسودة المستخلص','Create draft statement')}</button>

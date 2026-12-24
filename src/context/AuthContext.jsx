@@ -1,4 +1,4 @@
-import {bindHomeCompany,companyAdminPermission,companyWorkspace,hasOwnerPortalAccess,ownerPortalPermission} from '../lib/companyWorkspace'
+import {bindHomeCompany,companyAdminPermission,companyWorkspace,hasOwnerPortalAccess,ownerPortalPermission,ownerSetupPermissionPrefix,ownerSetupAllowed} from '../lib/companyWorkspace'
 import {hasFacilitiesPermission} from '../lib/facilitiesPermissions'
 import {hasScopedCyclePermission} from '../lib/scopedCyclePermissions'
 import {createContext,useContext,useEffect,useMemo,useState} from 'react'
@@ -76,6 +76,12 @@ export function AuthProvider({children}){
   if(permission==='notifications.view')return true
   if(permission===companyAdminPermission)return companyWorkspace(access,profile).isSuperAdmin
   if(permission===ownerPortalPermission)return hasOwnerPortalAccess(access)
+  if(permission.startsWith(ownerSetupPermissionPrefix)){
+   const underlying=permission.slice(ownerSetupPermissionPrefix.length)
+   const scope=org||companyWorkspace(access,profile).companyId
+   const explicit=hasFacilitiesPermission(access?.permissions,underlying,scope)||hasFacilitiesPermission(access?.project_permissions,underlying,scope)
+   return ownerSetupAllowed(access,scope,explicit)
+  }
   if(access?.super_admin)return true
   return hasFacilitiesPermission(access?.permissions,permission,org)||
    hasFacilitiesPermission(access?.project_permissions,permission,org)

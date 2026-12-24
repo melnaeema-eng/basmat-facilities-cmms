@@ -32,7 +32,7 @@ export default function Dashboard(){
  const c=data?.counts||{}
  const value=key=>loading?'…':c[key]===null||c[key]===undefined?'—':new Intl.NumberFormat(lang).format(c[key])
  const cards=[['active','corrective.view','blue'],['closed','corrective.view','green'],['execution','corrective.view','orange'],['overdue','corrective.view','red'],['assets','assets.view','teal'],['review','corrective.view','purple']].filter(([,p])=>inWorkspace(p))
- const quick=[['/project-setup','setup','organizations.view'],['/facility-asset-cockpit','register','assets.view'],['/asset-library','library','assets.view'],['/work-orders','work',['corrective.view','ppm.view']],['/approvals','approve','approvals.view'],['/reports','reports','reports.view']].filter(([, ,p])=>Array.isArray(p)?p.some(inWorkspace):inWorkspace(p))
+ const quick=[['/project-setup','setup','owner-setup:organizations.view'],['/facility-asset-cockpit','register','assets.view'],['/asset-library','library','assets.view'],['/work-orders','work',['corrective.view','ppm.view']],['/approvals','approve','approvals.view'],['/reports','reports','reports.view']].filter(([, ,p])=>Array.isArray(p)?p.some(inWorkspace):inWorkspace(p))
  const ratio=c.ppmTotal>0&&c.ppmDone!=null?Math.round(c.ppmDone/c.ppmTotal*100):null
  return <section className="workspace-dashboard">
   <div className="workspace-hero"><div><span className="workspace-eyebrow">{s.kicker}</span><h1>{s.title}</h1><p>{s.intro}</p><small>{profile?.full_name}</small></div><div className="workspace-hero-symbol" aria-hidden="true"><span/><span/><span/></div></div>
