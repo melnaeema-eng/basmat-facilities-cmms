@@ -73,7 +73,7 @@ export default function AppShell(){
  const org=organizations.find(o=>o.id===workspaceId)
  const orgName=org?(ar?org.name_ar||org.name||org.name_en:org.name_en||org.name||org.name_ar):(ar?'نطاق الصلاحيات المسندة':'Assigned access scope')
  async function logout(){setLogoutError(false);try{const result=await signOut();if(result?.error)throw result.error}catch{setLogoutError(true)}}
- function search(e){e.preventDefault();const term=query.trim().toLowerCase();if(!term)return;const hit=available.filter(isNavigableModule).find(m=>[m.ar,m.en].join(' ').toLowerCase().includes(term));if(hit)navigate(hit.path);else navigate('/facility-asset-cockpit',{state:{query}})}
+ function search(e){e.preventDefault();const term=query.trim().toLowerCase();if(!term)return;const hit=available.filter(isNavigableModule).find(m=>[m.ar,m.en].join(' ').toLowerCase().includes(term));if(hit)navigate(hit.path);else if(available.some(m=>m.path==='/facility-asset-cockpit'))navigate('/facility-asset-cockpit',{state:{query}})}
  const item=(m)=><NavLink key={m.path} to={m.path} end={m.path==='/'} className={({isActive})=>'bafm-nav-item '+(isActive||familyForPath(location.pathname)?.root===m.path?'active':'')}><span className="bafm-nav-icon"><NavIcon type={m.icon}/></span><span>{moduleLabel(m,lang)}</span></NavLink>
  return <div className="bafm-shell" dir={ar?'rtl':'ltr'}>
   <a className="bafm-skip" href="#workspace-content">{ar?'انتقل إلى المحتوى':'Skip to content'}</a>
@@ -105,7 +105,7 @@ function WelcomeAccess({access, profile, organizationId, ar}) {
  const sites=[...new Set(projectScope.map(project=>project.site_name||(!project.site_id?(ar?'كل مواقع '+(project.name||project.project_code):'All sites of '+(project.name||project.project_code)):(ar?'موقع مسند':'Assigned site'))).filter(Boolean))]
  const platformAdmin = profile?.is_super_admin || access?.super_admin
  return <span style={{display:'block',width:'100%',minWidth:0,overflowWrap:'anywhere',fontSize:'.85em',fontWeight:400}}>
-  <strong>{ar?'الدور':'Role'}</strong>{' · '}{platformAdmin?(ar?'مدير المنصة':'Platform admin'):roles.join('، ')||'—'}
+  <strong>{ar?'الدور الحالي':'Current role'}</strong>{' · '}{platformAdmin?(ar?'مدير المنصة':'Platform admin'):roles.join('، ')||'—'}
   {' | '}<strong>{ar?'المشاريع':'Projects'}</strong>{' · '}{platformAdmin?(ar?'جميع المشاريع':'All projects'):projects.join('، ')||'—'}
   {' | '}<strong>{ar?'المواقع المسندة':'Assigned sites'}</strong>{' · '}{platformAdmin?(ar?'حسب نطاق الشركة':'By company scope'):sites.join('، ')||'—'}
  </span>

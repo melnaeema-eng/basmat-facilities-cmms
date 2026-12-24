@@ -1,0 +1,8 @@
+# BAFM sign-in role selection — 2026-12-25
+
+- Authenticate first; only then show active Facilities/shared assignments. Multiple roles require a native dropdown selection; exactly one role is automatic. No active role means no application access.
+- The selected role is bound to the authenticated JWT session ID in a private table. Refresh preserves the selection; sign out locally and sign in anew to choose a different role. Concurrent changes cannot replace the first selection, and revoked assignments fail closed.
+- The existing navigation, related tool and route checks receive only the selected role's current permission rows, within the user's existing company and project assignments. Platform administrator is a separate option. A company administrator role does not inherit another assigned role, including companion/custom roles.
+- The additive SQL migration scopes the central ACL helpers and selected direct checks (maintenance project roles, company administration, owner and spare-parts supervisor). No role or organization grants or business records are changed.
+- Deployment: install SQL before deploying frontend. Older clients and other applications that do not select a BAFM role retain old ACL behavior. This is not a complete database-wide session isolation boundary: legacy direct authorization paths and old/unbound sessions still require further review before claiming all API calls are role-isolated.
+- Tests use isolated PGlite fixtures and no production test records. Verify published sign-in after deployment using existing authorized account, without creating or changing real business records.

@@ -1,77 +1,98 @@
 import {bindHomeCompany,companyAdminPermission,companyWorkspace,hasOwnerPortalAccess,ownerPortalPermission,ownerSetupPermissionPrefix,ownerSetupAllowed} from '../lib/companyWorkspace'
 import {hasFacilitiesPermission} from '../lib/facilitiesPermissions'
 import {hasScopedCyclePermission} from '../lib/scopedCyclePermissions'
-import {createContext,useContext,useEffect,useMemo,useState} from 'react'
+import {createContext,useContext,useEffect,useMemo,useState,useRef} from 'react'
 import {supabase} from '../lib/supabaseClient'
 
 const Context=createContext(null)
 const empty={super_admin:false,organizations:[],roles:[],role_assignments:[],projects:[],permissions:[],project_permissions:[]}
+
+function getSessionKey(session){
+ try{
+  const token=session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')
+  return session.user.id+':'+JSON.parse(atob(token)).session_id
+ }catch{return session.access_token}
+}
 
 export function AuthProvider({children}){
  const [session,setSession]=useState(null)
  const [profile,setProfile]=useState(null)
  const [access,setAccess]=useState(empty)
  const [loading,setLoading]=useState(true)
+ const [roleState,setRoleState]=useState({options:[],selected_role:null,locked:false})
+ const [roleError,setRoleError]=useState(null)
+ const sequence=useRef(0),sessionKey=useRef(null),currentSession=useRef(null)
 
- async function readAccess(userId){
-  const [p,a,scoped,home]=await Promise.all([
+ async function readAccess(userId,selection=null,autoSelect=true){
+  const [p,r]=await Promise.all([
    supabase.from('bf_profiles').select('id,full_name,email,status,is_super_admin').eq('id',userId).maybeSingle(),
-   supabase.rpc('bf_acl_my_context'),
-   supabase.rpc('bf44_my_project_access'),
-   supabase.rpc('bf3_my_access')
+   supabase.rpc('bf_fac_login_role_context',{p_selection:selection})
   ])
   if(p.error)throw p.error
-  if(a.error)throw a.error
-  const payload=bindHomeCompany(a.data||empty,home.error?{}:home.data||{})
+  if(r.error)throw r.error
+  const role=r.data||{}
+  // A multi-role user must explicitly choose; only a sole valid assignment is automatic.
+  if(p.data?.status==='active'&&!role.selected_role&&!role.locked&&autoSelect&&role.options?.length===1)
+   return readAccess(userId,role.options[0].selection,false)
+  const selected=role.selected_role
+  const payload=selected&&role.access?bindHomeCompany(role.access):empty
   return {
-   profile:p.data,
-   access:{
+   role,
+   profile:p.data?{...p.data,is_super_admin:!!selected&&payload.super_admin===true}:null,
+   access:selected?{
     ...payload,
     role_assignments:payload.roles||[],
-    roles:(payload.permissions||[]).map(x=>({
-      organization_id:x.organization_id,
-      permission:x.permission_key
-    })),
+    roles:(payload.permissions||[]).map(x=>({organization_id:x.organization_id,permission:x.permission_key})),
     organizations:payload.organizations||[],
     projects:payload.projects||[],
     permissions:payload.permissions||[],
-    project_permissions:scoped.error||!Array.isArray(scoped.data)?[]:scoped.data
-   }
+    project_permissions:payload.project_permissions||[]
+   }:empty
   }
  }
 
+ function applyAccess(result){
+  setProfile(result.profile);setAccess(result.access);setRoleState(result.role);setRoleError(null)
+ }
+ function clearAccess(){
+  setProfile(null);setAccess(empty);setRoleState({options:[],selected_role:null,locked:false});setRoleError(null)
+ }
+ async function load(next){
+  const n=++sequence.current
+  const key=next?.user?.id?getSessionKey(next):null
+  if(key!==sessionKey.current){sessionKey.current=key;clearAccess();setLoading(!!next?.user)}
+  currentSession.current=next
+  setSession(next)
+  if(!next?.user){clearAccess();setLoading(false);return}
+  try{
+   const result=await readAccess(next.user.id)
+   if(n===sequence.current)applyAccess(result)
+  }catch(e){
+   console.error('Role context load failed',e)
+   if(n===sequence.current){clearAccess();setRoleError(e)}
+  }finally{if(n===sequence.current)setLoading(false)}
+ }
  useEffect(()=>{
-  let active=true,seq=0
-  async function load(next){
-   const n=++seq
-   setSession(next)
-   if(!next?.user){
-    setProfile(null);setAccess(empty);setLoading(false);return
-   }
-   try{
-    const result=await readAccess(next.user.id)
-    if(active&&n===seq){
-      setProfile(result.profile)
-      setAccess(result.access)
-    }
-   }catch(e){
-    console.error('ACL load failed',e)
-    if(active&&n===seq){
-      setProfile(null)
-      setAccess(empty)
-    }
-   }finally{
-    if(active&&n===seq)setLoading(false)
-   }
-  }
-
-  supabase.auth.getSession().then(({data})=>{if(active)load(data.session)})
-  const {data:sub}=supabase.auth.onAuthStateChange((_event,next)=>{if(active)load(next)})
-  return()=>{active=false;sub.subscription.unsubscribe()}
+  let active=true
+  // Auth callbacks must return before making another Supabase request.
+  const {data:sub}=supabase.auth.onAuthStateChange((_event,next)=>{
+   setTimeout(()=>{if(active)load(next)},0)
+  })
+  return()=>{active=false;sequence.current++;sub.subscription.unsubscribe()}
  },[])
 
+ async function selectRole(selection){
+  const id=currentSession.current?.user?.id
+  if(!id||roleState.locked||!roleState.options?.some(o=>o.selection===selection))throw Error('BAFM_ROLE_NOT_ASSIGNED')
+  const key=sessionKey.current
+  const n=++sequence.current
+  const result=await readAccess(id,selection,false)
+  if(n===sequence.current)applyAccess(result)
+  else if(key===sessionKey.current&&currentSession.current?.user?.id===id)await load(currentSession.current)
+ }
+
  const can=(permission,org=null)=>{
-  if(profile?.status!=='active')return false
+  if(profile?.status!=='active'||!roleState.selected_role)return false
   // Every active user can open their own server-filtered action inbox.
   if(permission==='notifications.view')return true
   if(permission===companyAdminPermission)return companyWorkspace(access,profile).isSuperAdmin
@@ -104,10 +125,8 @@ export function AuthProvider({children}){
  }
 
  const refreshProfile=async()=>{
-  if(!session?.user?.id)return
-  const result=await readAccess(session.user.id)
-  setProfile(result.profile)
-  setAccess(result.access)
+  if(!currentSession.current?.user?.id)return
+  await load(currentSession.current)
  }
 
  const value=useMemo(()=>({
@@ -116,12 +135,17 @@ export function AuthProvider({children}){
   profile,
   access,
   loading,
+  roleOptions:roleState.options||[],
+  activeRole:roleState.selected_role,
+  roleLocked:!!roleState.locked,
+  roleError,
+  selectRole,
   can,
   canScoped,
   signIn:(email,password)=>supabase.auth.signInWithPassword({email,password}),
-  signOut:()=>supabase.auth.signOut(),
+  signOut:()=>supabase.auth.signOut({scope:'local'}),
   refreshProfile
- }),[session,profile,access,loading])
+ }),[session,profile,access,loading,roleState,roleError])
 
  return <Context.Provider value={value}>{children}</Context.Provider>
 }
