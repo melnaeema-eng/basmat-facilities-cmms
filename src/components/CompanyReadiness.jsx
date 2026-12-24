@@ -4,16 +4,16 @@ import {useAuth} from '../context/AuthContext'
 import {useLanguage} from '../i18n/LanguageContext'
 import {supabase} from '../lib/supabaseClient'
 import {modules,permitted} from '../config/modules'
-import {readCompanyReadiness,readinessRoots,readinessReturn,readinessLink,summarizeReadiness} from '../lib/companyReadiness'
+import {readCompanyReadiness,readinessRoots,readinessReturn,readinessLink,summarizeReadiness,canViewCompanyReadiness} from '../lib/companyReadiness'
 import './CompanyReadiness.css'
 
 export default function CompanyReadiness({organizationId,companyName}){
- const {can}=useAuth(),{lang}=useLanguage(),ar=lang==='ar'
+ const {can,activeRole}=useAuth(),{lang}=useLanguage(),ar=lang==='ar'
  const location=useLocation(),[rows,setRows]=useState(null),[revision,setRevision]=useState(0)
  const [expanded,setExpanded]=useState(location.pathname==='/'||location.pathname==='/project-setup')
- const allowed=Boolean(organizationId)&&['projects.manage','inventory.manage','users.manage','assets.manage','ppm.manage'].some(key=>can(key,organizationId))
+ const allowed=canViewCompanyReadiness(activeRole,organizationId)
  const visible=allowed&&readinessRoots.includes(location.pathname)
- const back=readinessReturn(location.search)
+ const back=allowed?readinessReturn(location.search):null
  useEffect(()=>{
   if(!visible)return
   let alive=true;const timer=window.setTimeout(()=>{if(alive)setRows(null)},0)
@@ -27,7 +27,7 @@ export default function CompanyReadiness({organizationId,companyName}){
   window.addEventListener('focus',refresh)
   return()=>{window.removeEventListener('basmat-company-readiness-changed',refresh);window.removeEventListener('focus',refresh)}
  },[visible])
- if(!visible&&!back)return null
+ if(!allowed||(!visible&&!back))return null
  const total=summarizeReadiness(rows||[])
  const label=count=>count==null?(ar?'غير متحقق':'Not verified'):count===0?(ar?'لا يوجد في النطاق المرئي':'None in visible scope'):(ar?'متاح':'Available')+' · '+count
  return <section className="company-readiness" aria-label={ar?'جاهزية الشركة':'Company readiness'}>

@@ -12,6 +12,10 @@ export const readinessChecks=[
  {key:'team',table:'bf_acl_user_organizations',permission:'users.view',path:'/users',ar:'المستخدمون النشطون',en:'Active memberships',filters:{is_active:true},column:'user_id'},
  {key:'ppm',table:'bf_ppm_plans',permission:'ppm.view',path:'/ppm',ar:'خطط الصيانة الوقائية',en:'Preventive maintenance plans',filters:{status:'active'}}
 ]
+// Company readiness is an owner-only view, not a side effect of operational management grants.
+export function canViewCompanyReadiness(activeRole,organizationId){
+ return !!organizationId&&activeRole?.role_code==='owner_rep'&&activeRole.organization_id===organizationId
+}
 export const readinessRoots=['/','/project-setup','/corrective','/ppm','/inventory']
 export function readinessReturn(search){
  const path=new URLSearchParams(search).get('readinessReturn')
